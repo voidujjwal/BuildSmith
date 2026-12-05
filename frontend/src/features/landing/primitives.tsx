@@ -78,8 +78,10 @@ export function SectionHeading({
 }
 
 /**
- * The page's one filled button. Steps up 1px on hover, sinks on press, and its arrow travels 3px —
- * a link styled as a button (never a button nested inside a link).
+ * The main action. Minimal at rest: a flat brand fill with a faint top highlight and the arrow in a
+ * small round well. On hover the label rolls up and is replaced by itself from below, the arrow
+ * leaves to the right as a new one slides in from the left, and the button leans a few pixels toward
+ * the pointer. It presses on click.
  */
 export function CtaLink({
   to,
@@ -92,28 +94,68 @@ export function CtaLink({
   size?: 'md' | 'lg';
   className?: string;
 }): JSX.Element {
+  const ref = useRef<HTMLAnchorElement | null>(null);
+  function onPointerMove(event: React.PointerEvent<HTMLAnchorElement>): void {
+    const el = ref.current;
+    if (!el || event.pointerType !== 'mouse') return;
+    const r = el.getBoundingClientRect();
+    const dx = ((event.clientX - r.left) / r.width - 0.5) * 6;
+    const dy = ((event.clientY - r.top) / r.height - 0.5) * 4;
+    el.style.setProperty('--pull-x', `${dx.toFixed(1)}px`);
+    el.style.setProperty('--pull-y', `${dy.toFixed(1)}px`);
+  }
+  function onPointerLeave(): void {
+    ref.current?.style.setProperty('--pull-x', '0px');
+    ref.current?.style.setProperty('--pull-y', '0px');
+  }
   return (
     <Link
+      ref={ref}
       to={to}
+      onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
       className={cn(
-        'group/cta inline-flex select-none items-center justify-center gap-2 rounded-lg bg-brand font-medium text-fg-inverted',
-        'transition-[background-color,transform] duration-150 ease-out',
-        'hover:-translate-y-px hover:bg-brand-hover active:translate-y-px active:scale-[0.985] active:duration-75',
-        size === 'md' ? 'h-11 px-5 text-[15px]' : 'h-14 px-7 text-base',
+        'group/cta relative inline-flex select-none items-center justify-center gap-3 rounded-full bg-brand font-medium text-fg-inverted',
+        'shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_1px_2px_rgb(0_0_0/0.25)]',
+        '[transform:translate(var(--pull-x,0px),var(--pull-y,0px))] motion-reduce:[transform:none]',
+        'transition-[transform,background-color] duration-200 ease-out hover:bg-brand-hover',
+        'active:scale-[0.97] active:duration-75',
+        size === 'md' ? 'h-11 pl-5 pr-1.5 text-[15px]' : 'h-14 pl-7 pr-2 text-base',
         className,
       )}
     >
-      {children}
-      <ArrowRight
+      <span className="relative block overflow-hidden">
+        <span className="block transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cta:-translate-y-full motion-reduce:transition-none">
+          {children}
+        </span>
+        <span
+          aria-hidden
+          className="absolute inset-0 block translate-y-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cta:translate-y-0 motion-reduce:hidden"
+        >
+          {children}
+        </span>
+      </span>
+      <span
         aria-hidden
-        className="h-4 w-4 transition-transform duration-150 group-hover/cta:translate-x-[3px]"
-        strokeWidth={2}
-      />
+        className={cn(
+          'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-fg-inverted/10',
+          size === 'md' ? 'h-8 w-8' : 'h-10 w-10',
+        )}
+      >
+        <ArrowRight
+          className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cta:translate-x-[180%]"
+          strokeWidth={2}
+        />
+        <ArrowRight
+          className="absolute h-4 w-4 -translate-x-[180%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cta:translate-x-0"
+          strokeWidth={2}
+        />
+      </span>
     </Link>
   );
 }
 
-/** The quiet second action: words with a line that draws in from the left on hover. */
+/** The quiet second action: words and a small arrow; on hover a line draws in from the left and the arrow steps forward. */
 export function TextLink({
   href,
   to,
@@ -134,8 +176,13 @@ export function TextLink({
     className,
   );
   const body = (
-    <span className="relative">
+    <span className="relative inline-flex items-center gap-1.5">
       {children}
+      <ArrowRight
+        aria-hidden
+        className="h-3.5 w-3.5 -translate-x-1 opacity-50 transition-[transform,opacity] duration-200 ease-out group-hover/tl:translate-x-0.5 group-hover/tl:opacity-100"
+        strokeWidth={2}
+      />
       <span aria-hidden className="absolute inset-x-0 -bottom-0.5 h-px bg-fg/25" />
       <span
         aria-hidden

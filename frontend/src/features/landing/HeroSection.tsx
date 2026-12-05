@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, CircleDot, RotateCcw, X } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
 import { useAuthStore } from '../../lib/stores/authStore';
@@ -9,6 +10,10 @@ import { CtaLink, ENTER_EASE, TextLink, WRAP } from './primitives';
 
 const HEADLINE = 'The AI app builder that ships tested code';
 const LEAD_WORDS = 'The AI app builder that ships'.split(' ');
+/** What the shipped code has been through; the headline's one word that changes. */
+const SHIPS = ['tested', 'repaired', 'deployed', 'verified'];
+const GLYPHS = 'abcdefghijklmnopqrstuvwxyz';
+const WORD_GAP = 0.07;
 
 /**
  * Hero (dealt: collage). Words on the left five columns; on the right six, a lit frame holding the
@@ -21,7 +26,7 @@ const LEAD_WORDS = 'The AI app builder that ships'.split(' ');
 export function HeroSection(): JSX.Element {
   const token = useAuthStore((s) => s.token);
   const reduced = useReducedMotion() ?? false;
-  const lastWordAt = 0.03 * (LEAD_WORDS.length + 1);
+  const lastWordAt = WORD_GAP * (LEAD_WORDS.length + 2);
 
   const fadeUp = (i: number) =>
     reduced
@@ -62,56 +67,19 @@ export function HeroSection(): JSX.Element {
             className="text-[2.5rem] font-medium leading-[1.02] tracking-[-0.042em] text-fg [text-wrap:balance] sm:text-[3.25rem] lg:text-[clamp(3rem,4.4vw,4rem)]"
           >
             {LEAD_WORDS.map((word, i) => (
-              // The space sits between the masks: inside an inline-block it would collapse.
+              // The space sits between the words: inside an inline-block it would collapse.
               <Fragment key={i}>
-                <span aria-hidden className="inline-block overflow-hidden pb-[0.08em] align-top">
-                  <motion.span
-                    className="inline-block"
-                    {...(reduced
-                      ? {}
-                      : {
-                          initial: { y: '110%' },
-                          animate: { y: 0 },
-                          transition: { duration: 0.7, ease: ENTER_EASE, delay: i * 0.03 },
-                        })}
-                  >
-                    {word}
-                  </motion.span>
-                </span>{' '}
+                <RiseWord reduced={reduced} delay={i * WORD_GAP}>
+                  {word}
+                </RiseWord>{' '}
               </Fragment>
             ))}
-            <span aria-hidden className="inline-block overflow-hidden pb-[0.08em] align-top">
-              <motion.span
-                className="inline-block text-brand-text"
-                {...(reduced
-                  ? {}
-                  : {
-                      initial: { y: '110%' },
-                      animate: { y: 0 },
-                      transition: {
-                        duration: 0.7,
-                        ease: ENTER_EASE,
-                        delay: LEAD_WORDS.length * 0.03,
-                      },
-                    })}
-              >
-                tested
-              </motion.span>
-            </span>{' '}
-            <span aria-hidden className="inline-block overflow-hidden pb-[0.08em] align-top">
-              <motion.span
-                className="inline-block"
-                {...(reduced
-                  ? {}
-                  : {
-                      initial: { y: '110%' },
-                      animate: { y: 0 },
-                      transition: { duration: 0.7, ease: ENTER_EASE, delay: lastWordAt },
-                    })}
-              >
-                code
-              </motion.span>
-            </span>
+            <RiseWord reduced={reduced} delay={LEAD_WORDS.length * WORD_GAP}>
+              <DecodeWord reduced={reduced} />
+            </RiseWord>{' '}
+            <RiseWord reduced={reduced} delay={(LEAD_WORDS.length + 1) * WORD_GAP}>
+              code
+            </RiseWord>
           </h1>
 
           <motion.p
@@ -151,6 +119,106 @@ export function HeroSection(): JSX.Element {
         </div>
       </div>
     </section>
+  );
+}
+
+/** One headline word coming into focus: it rises a little out of a blur as it fades in. */
+function RiseWord({
+  reduced,
+  delay,
+  children,
+}: {
+  reduced: boolean;
+  delay: number;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <motion.span
+      aria-hidden
+      className="inline-block align-top"
+      {...(reduced
+        ? {}
+        : {
+            initial: { y: '35%', opacity: 0, filter: 'blur(12px)' },
+            animate: { y: 0, opacity: 1, filter: 'blur(0px)' },
+            transition: { duration: 0.9, ease: ENTER_EASE, delay },
+          })}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+/**
+ * The word that changes. Every few seconds it decodes into the next one: the letters shuffle and
+ * then lock in from left to right, while its slot glides to the new word's width, so the line
+ * never leaves a gap. Under reduced motion it stays on "tested".
+ */
+function DecodeWord({ reduced }: { reduced: boolean }): JSX.Element {
+  const [index, setIndex] = useState(0);
+  const [text, setText] = useState(SHIPS[0]);
+  const [widths, setWidths] = useState<number[]>([]);
+  const measure = useRef<Array<HTMLSpanElement | null>>([]);
+
+  useLayoutEffect(() => {
+    const read = (): void => setWidths(measure.current.map((el) => el?.offsetWidth ?? 0));
+    read();
+    void document.fonts?.ready.then(read);
+    window.addEventListener('resize', read);
+    return () => window.removeEventListener('resize', read);
+  }, []);
+
+  useEffect(() => {
+    if (reduced) return;
+    const t = window.setTimeout(
+      () => setIndex((i) => (i + 1) % SHIPS.length),
+      index === 0 ? 3600 : 2800,
+    );
+    return () => window.clearTimeout(t);
+  }, [index, reduced]);
+
+  useEffect(() => {
+    const target = SHIPS[index];
+    if (reduced || text === target) return;
+    let frame = 0;
+    const id = window.setInterval(() => {
+      frame += 1;
+      const locked = Math.floor(frame / 2);
+      setText(
+        target
+          .split('')
+          .map((ch, i) => (i < locked ? ch : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]))
+          .join(''),
+      );
+      if (locked >= target.length) {
+        window.clearInterval(id);
+        setText(target);
+      }
+    }, 45);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per new word
+  }, [index, reduced]);
+
+  return (
+    <motion.span
+      className="relative inline-block whitespace-nowrap text-brand-text"
+      initial={false}
+      animate={widths[index] ? { width: widths[index] } : undefined}
+      transition={{ duration: 0.45, ease: ENTER_EASE }}
+    >
+      {text}
+      {SHIPS.map((w, i) => (
+        <span
+          key={w}
+          ref={(el) => {
+            measure.current[i] = el;
+          }}
+          className="invisible absolute left-0 top-0"
+        >
+          {w}
+        </span>
+      ))}
+    </motion.span>
   );
 }
 

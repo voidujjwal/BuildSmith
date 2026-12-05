@@ -164,7 +164,7 @@ function Nav(): JSX.Element {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           {token ? (
-            <CtaLink to="/dashboard" className="hidden h-9 px-4 text-sm sm:inline-flex">
+            <CtaLink to="/dashboard" className="hidden h-9 pl-4 pr-0.5 text-sm sm:inline-flex">
               Open dashboard
             </CtaLink>
           ) : (
@@ -175,7 +175,7 @@ function Nav(): JSX.Element {
               >
                 Sign in
               </Link>
-              <CtaLink to="/register" className="hidden h-9 px-4 text-sm sm:inline-flex">
+              <CtaLink to="/register" className="hidden h-9 pl-4 pr-0.5 text-sm sm:inline-flex">
                 Start a project
               </CtaLink>
             </>
@@ -471,8 +471,8 @@ export default function Landing(): JSX.Element {
         <HeroSection />
         <ToolStrip />
         <StagesSection />
-        <RepairSection />
         <OracleMoment />
+        <RepairSection />
         <ShipSection />
       </main>
       <ClosingFooter />
