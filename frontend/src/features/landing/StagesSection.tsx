@@ -193,7 +193,7 @@ export function StagesSection(): JSX.Element {
           aria-label="Pipeline stages"
           onKeyDown={onKey}
           data-reveal="support"
-          className="mt-8 grid grid-cols-3 gap-1 rounded-xl border border-edge bg-surface p-1 sm:grid-cols-6"
+          className="mt-8 grid grid-cols-3 border-b border-edge sm:grid-cols-6"
         >
           {STAGE_ORDER.map((stage, i) => {
             const Icon = STAGE_ICONS[stage];
@@ -214,14 +214,14 @@ export function StagesSection(): JSX.Element {
                 onClick={() => choose(stage)}
                 className={cn(
                   'relative flex h-12 items-center justify-center gap-2 rounded-lg text-sm transition-colors duration-150',
-                  selected ? 'text-fg-inverted' : 'text-fg-muted hover:text-fg',
+                  selected ? 'text-fg' : 'text-fg-subtle hover:text-fg',
                 )}
               >
                 {selected ? (
                   <motion.span
                     layoutId="stage-tab-indicator"
                     aria-hidden
-                    className="absolute inset-0 rounded-lg bg-brand"
+                    className="absolute inset-x-3 -bottom-px h-px bg-fg"
                     transition={
                       reduced ? { duration: 0 } : { type: 'spring', bounce: 0.18, duration: 0.45 }
                     }
@@ -237,7 +237,7 @@ export function StagesSection(): JSX.Element {
                       transition={{ duration: 0.2, ease: ENTER_EASE }}
                       className={cn(
                         'absolute inset-0 flex items-center justify-center',
-                        done && 'rounded-full bg-success/15 text-success',
+                        done && 'text-success',
                       )}
                     >
                       {done ? (
@@ -254,14 +254,7 @@ export function StagesSection(): JSX.Element {
           })}
         </div>
 
-        <div data-reveal="deco" className="mt-3 flex items-center gap-4">
-          <div className="relative h-0.5 flex-1 overflow-hidden rounded-full bg-edge">
-            <span
-              aria-hidden
-              className="absolute inset-0 origin-left rounded-full bg-brand transition-transform duration-500 ease-out"
-              style={{ transform: `scaleX(${(index + 1) / STAGE_ORDER.length})` }}
-            />
-          </div>
+        <div data-reveal="deco" className="mt-3 flex justify-end">
           <span className="font-mono text-xs text-fg-subtle">
             {pinned ? 'Scroll to step through' : 'Pick a stage'}
           </span>
@@ -284,7 +277,7 @@ export function StagesSection(): JSX.Element {
               exit={reduced ? undefined : 'exit'}
               className="grid gap-6 lg:h-[clamp(20rem,calc(100svh-24.5rem),25rem)] lg:grid-cols-12"
             >
-              <div className="flex flex-col overflow-hidden rounded-2xl border border-edge bg-surface p-6 lg:col-span-5 lg:p-8">
+              <div className="flex flex-col py-2 lg:col-span-5 lg:pr-8">
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="text-[1.75rem] font-medium tracking-[-0.025em] text-fg">
                     {STAGE_LABELS[active]}
@@ -302,7 +295,7 @@ export function StagesSection(): JSX.Element {
                     >
                       <ArrowRight
                         aria-hidden
-                        className="h-4 w-4 text-brand-text"
+                        className="h-4 w-4 text-fg-subtle"
                         strokeWidth={1.75}
                       />
                       {point}
@@ -312,25 +305,6 @@ export function StagesSection(): JSX.Element {
               </div>
 
               <div className="relative min-h-[20rem] overflow-hidden rounded-2xl border border-edge bg-surface-sunken lg:col-span-7 lg:min-h-0">
-                <div
-                  aria-hidden
-                  className="absolute inset-0"
-                  style={{
-                    background:
-                      'radial-gradient(90% 80% at 100% 0%, rgb(var(--ff-brand) / 0.16), transparent 60%)',
-                  }}
-                />
-                <div
-                  aria-hidden
-                  className="absolute inset-0 opacity-40"
-                  style={{
-                    backgroundImage:
-                      'radial-gradient(rgb(var(--ff-fg) / 0.12) 1px, transparent 1px)',
-                    backgroundSize: '18px 18px',
-                    maskImage: 'linear-gradient(225deg, black, transparent 60%)',
-                    WebkitMaskImage: 'linear-gradient(225deg, black, transparent 60%)',
-                  }}
-                />
                 <div className="relative flex h-full items-center justify-center p-6 lg:p-8">
                   <div className="w-full max-w-[32rem]">
                     <StageArtifact stage={active} />

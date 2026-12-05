@@ -702,7 +702,9 @@ function TestArtifact(): JSX.Element {
             {status.text}
           </motion.span>
         </AnimatePresence>
-        <span className="ml-auto hidden font-mono text-[10px] text-fg-faint sm:inline">vitest · playwright</span>
+        <span className="ml-auto hidden font-mono text-[10px] text-fg-faint sm:inline">
+          vitest · playwright
+        </span>
       </div>
     </Card>
   );

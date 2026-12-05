@@ -67,7 +67,7 @@ export function SectionHeading({
       </h2>
       {lead ? (
         <p
-          data-reveal="support"
+          data-reveal="words"
           className="mt-4 max-w-[36rem] text-base leading-[1.65] text-fg-muted sm:text-lg"
         >
           {lead}

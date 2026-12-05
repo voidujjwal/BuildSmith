@@ -91,29 +91,6 @@ export function ShipSection(): JSX.Element {
         data-reveal="card"
         className="relative mt-12 overflow-hidden rounded-3xl border border-edge bg-surface-sunken p-4 sm:p-6 lg:p-8"
       >
-        {/* Dot field and a glow that follows the station at work. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-60"
-          style={{
-            backgroundImage: 'radial-gradient(rgb(var(--ff-fg) / 0.09) 1px, transparent 1px)',
-            backgroundSize: '22px 22px',
-            maskImage: 'radial-gradient(90% 80% at 50% 40%, black, transparent)',
-          }}
-        />
-        <motion.div
-          aria-hidden
-          className="pointer-events-none absolute h-[28rem] w-[28rem] rounded-full blur-3xl"
-          style={{ background: 'rgb(var(--ff-brand) / 0.13)' }}
-          initial={false}
-          animate={
-            wide
-              ? { left: `${[2, 34, 66][station]}%`, top: '-6rem', x: '-25%' }
-              : { left: '50%', top: `${[-4, 30, 64][station]}%`, x: '-50%' }
-          }
-          transition={{ duration: 1.1, ease: ENTER_EASE }}
-        />
-
         <div className="relative mb-5 flex items-center gap-3 font-mono text-[11px] text-fg-subtle">
           <span className="flex items-center gap-2">
             <span
@@ -179,9 +156,7 @@ function StationCol({
         transition={{ duration: 0.5, ease: ENTER_EASE }}
         className={cn(
           'relative h-60 overflow-hidden rounded-2xl border bg-surface transition-[border-color,box-shadow] duration-500',
-          active
-            ? 'border-brand/45 shadow-[0_0_0_4px_rgb(var(--ff-brand)/0.07),0_30px_60px_-30px_rgb(0_0_0/0.7)]'
-            : 'border-edge-strong',
+          active ? 'border-fg/30' : 'border-edge-strong',
         )}
       >
         {children}
@@ -257,7 +232,7 @@ function Wire({
               wide ? 'right-1 h-0.5 w-10' : 'bottom-1 h-8 w-0.5 bg-gradient-to-b',
             )}
           />
-          <span className="h-2.5 w-2.5 rounded-full bg-brand shadow-[0_0_14px_3px_rgb(var(--ff-brand)/0.6)]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-brand " />
         </motion.span>
       ) : null}
     </div>

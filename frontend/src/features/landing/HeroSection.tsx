@@ -1,26 +1,13 @@
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  useMotionValue,
-  useScroll,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from 'framer-motion';
-import { Check, CircleDot, Pause, Play, RotateCcw, Wrench, X } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Check, CircleDot, RotateCcw, X } from 'lucide-react';
+import { Fragment, useState } from 'react';
 
 import { cn } from '../../lib/cn';
 import { useAuthStore } from '../../lib/stores/authStore';
 import { STAGE_ICONS, STAGE_LABELS, STAGE_ORDER } from '../workspace/stageMeta';
-import { CtaLink, ENTER_EASE, TextLink, ToolIcon, WRAP } from './primitives';
+import { CtaLink, ENTER_EASE, TextLink, WRAP } from './primitives';
 
 const HEADLINE = 'The AI app builder that ships tested code';
-/** The headline's one moving word: what the shipped code has been through. */
-const SHIPS = ['tested', 'repaired', 'deployed', 'verified'];
 const LEAD_WORDS = 'The AI app builder that ships'.split(' ');
 
 /**
@@ -36,25 +23,6 @@ export function HeroSection(): JSX.Element {
   const reduced = useReducedMotion() ?? false;
   const lastWordAt = 0.03 * (LEAD_WORDS.length + 1);
 
-  // The chips drift a little with the pointer, at different depths.
-  const px = useMotionValue(0);
-  const py = useMotionValue(0);
-  const mx = useSpring(px, { stiffness: 60, damping: 18 });
-  const my = useSpring(py, { stiffness: 60, damping: 18 });
-  function onPointerMove(event: ReactPointerEvent<HTMLElement>): void {
-    if (reduced || event.pointerType !== 'mouse') return;
-    px.set(event.clientX / window.innerWidth - 0.5);
-    py.set(event.clientY / window.innerHeight - 0.5);
-  }
-
-  const heroRef = useRef<HTMLElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
-  const textY = useTransform(scrollYProgress, [0, 1], [0, -90]);
-  const textOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
-  const frameY = useTransform(scrollYProgress, [0, 1], [0, 70]);
-  const frameScale = useTransform(scrollYProgress, [0, 1], [1, 0.94]);
-  const cardY = useTransform(scrollYProgress, [0, 1], [0, -70]);
-
   const fadeUp = (i: number) =>
     reduced
       ? {}
@@ -66,18 +34,12 @@ export function HeroSection(): JSX.Element {
 
   return (
     <section
-      ref={heroRef}
       id="top"
       aria-labelledby="hero-h"
-      onPointerMove={onPointerMove}
       className="relative overflow-hidden pb-6 pt-24 lg:h-[100svh] lg:min-h-[44rem] lg:pb-16 lg:pt-[120px]"
     >
-      <HeroGround />
       <div className={cn(WRAP, 'relative z-[1] grid gap-10 lg:h-full lg:grid-cols-12 lg:gap-6')}>
-        <motion.div
-          style={reduced ? undefined : { y: textY, opacity: textOpacity }}
-          className="flex flex-col lg:col-span-5"
-        >
+        <div className="flex flex-col lg:col-span-5">
           <motion.p
             {...(reduced
               ? {}
@@ -89,7 +51,6 @@ export function HeroSection(): JSX.Element {
             className="mb-5 inline-flex items-center gap-2 text-sm text-fg-muted"
           >
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-success/60 motion-safe:animate-ping" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
             </span>
             Six stages, from screenshot to live URL
@@ -119,7 +80,24 @@ export function HeroSection(): JSX.Element {
                 </span>{' '}
               </Fragment>
             ))}
-            <WordRotator reduced={reduced} delay={LEAD_WORDS.length * 0.03} />{' '}
+            <span aria-hidden className="inline-block overflow-hidden pb-[0.08em] align-top">
+              <motion.span
+                className="inline-block text-brand-text"
+                {...(reduced
+                  ? {}
+                  : {
+                      initial: { y: '110%' },
+                      animate: { y: 0 },
+                      transition: {
+                        duration: 0.7,
+                        ease: ENTER_EASE,
+                        delay: LEAD_WORDS.length * 0.03,
+                      },
+                    })}
+              >
+                tested
+              </motion.span>
+            </span>{' '}
             <span aria-hidden className="inline-block overflow-hidden pb-[0.08em] align-top">
               <motion.span
                 className="inline-block"
@@ -152,24 +130,12 @@ export function HeroSection(): JSX.Element {
               {token ? 'Open your dashboard' : 'Start a project'}
             </CtaLink>
             <TextLink to="/demo" className="justify-center sm:justify-start">
-              <span className="relative mr-2 inline-flex h-2 w-2 align-middle">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-brand/60 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
-              </span>
               Try the live demo
             </TextLink>
           </motion.div>
+        </div>
 
-          <motion.p {...fadeUp(2)} className="mt-6 text-sm leading-relaxed text-fg-subtle">
-            No sign-up for the demo. Every repair loop stops at a cap: iterations, budget, no
-            progress or a regression.
-          </motion.p>
-        </motion.div>
-
-        <motion.div
-          style={reduced ? undefined : { y: frameY, scale: frameScale }}
-          className="relative h-[24rem] origin-top sm:h-[30rem] lg:col-span-6 lg:col-start-7 lg:h-full"
-        >
+        <div className="relative h-[24rem] origin-top sm:h-[30rem] lg:col-span-6 lg:col-start-7 lg:h-full">
           <motion.div
             {...(reduced
               ? {}
@@ -180,214 +146,21 @@ export function HeroSection(): JSX.Element {
                 })}
             className="h-full"
           >
-            <LitFrame cardY={reduced ? undefined : cardY} />
+            <LitFrame />
           </motion.div>
-          <FloatChip mx={mx} my={my} depth={-26} delay={1.1} className="-left-8 top-[14%]">
-            <Check aria-hidden className="h-3.5 w-3.5 text-success" strokeWidth={2.5} />
-            <span className="font-medium text-fg">18 / 18</span>
-            <span className="text-fg-subtle">tests passing</span>
-          </FloatChip>
-          <FloatChip mx={mx} my={my} depth={34} delay={1.3} float={-2} className="-top-4 right-10">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-success/60 motion-safe:animate-ping" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
-            </span>
-            <ToolIcon name="vercel" label="Vercel" size={12} ink />
-            <span className="font-mono text-fg">todo-app.example</span>
-          </FloatChip>
-          <FloatChip
-            mx={mx}
-            my={my}
-            depth={18}
-            delay={1.5}
-            float={-4}
-            className="-right-3 bottom-[9%]"
-          >
-            <span className="text-fg-subtle">budget</span>
-            <span className="font-mono text-fg">$0.04 / $2.00</span>
-            <span className="h-1 w-10 overflow-hidden rounded-full bg-fg/10">
-              <span className="block h-full w-[8%] rounded-full bg-brand" />
-            </span>
-          </FloatChip>
-        </motion.div>
+        </div>
       </div>
     </section>
   );
 }
 
-/**
- * Behind the whole hero: two pools of light drifting slowly, and a floor grid in perspective that
- * slides toward the viewer. Under reduced motion both hold still.
- */
-function HeroGround(): JSX.Element {
+/** A quiet frame holding the workspace window, cut by its right and bottom edges. */
+function LitFrame(): JSX.Element {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute -left-[12%] -top-[25%] h-[38rem] w-[38rem] rounded-full bg-brand/20 blur-[120px] motion-safe:animate-aurora" />
-      <div className="absolute -right-[10%] top-[5%] h-[30rem] w-[30rem] rounded-full bg-accent/15 blur-[120px] [animation-delay:-9s] [animation-direction:alternate-reverse] motion-safe:animate-aurora" />
-      <div className="absolute inset-x-0 bottom-0 h-[55%] [perspective:700px]">
-        <div
-          className="absolute -bottom-[10%] -left-1/2 -right-1/2 top-0 origin-bottom [transform:rotateX(64deg)] motion-safe:animate-grid-flow"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgb(var(--ff-fg) / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--ff-fg) / 0.07) 1px, transparent 1px)',
-            backgroundSize: '56px 56px',
-            maskImage: 'linear-gradient(to top, black 5%, transparent 80%)',
-            WebkitMaskImage: 'linear-gradient(to top, black 5%, transparent 80%)',
-          }}
-        />
-      </div>
-    </div>
-  );
-}
-
-/**
- * The headline's moving word. It rises with the rest of the headline, an underline draws under it,
- * then every 2.4s the word rolls up to the next. The slot is as wide as the widest word, so the
- * headline never reflows. Under reduced motion it stays on "tested".
- */
-function WordRotator({ reduced, delay }: { reduced: boolean; delay: number }): JSX.Element {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (reduced) return;
-    let interval = 0;
-    const start = window.setTimeout(
-      () => {
-        interval = window.setInterval(() => setI((v) => (v + 1) % SHIPS.length), 2400);
-      },
-      delay * 1000 + 1600,
-    );
-    return () => {
-      window.clearTimeout(start);
-      window.clearInterval(interval);
-    };
-  }, [reduced, delay]);
-
-  return (
-    <span aria-hidden className="relative inline-grid overflow-hidden pb-[0.14em] align-top">
-      {SHIPS.map((w) => (
-        <span key={w} className="invisible col-start-1 row-start-1">
-          {w}
-        </span>
-      ))}
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={SHIPS[i]}
-          className="col-start-1 row-start-1 bg-gradient-to-r from-brand via-[#ffc49b] to-brand bg-clip-text text-transparent"
-          initial={reduced ? false : { y: i === 0 && !reduced ? '110%' : '100%' }}
-          animate={{ y: 0 }}
-          exit={{ y: '-100%' }}
-          transition={{ duration: 0.6, ease: ENTER_EASE, delay: i === 0 ? delay : 0 }}
-        >
-          {SHIPS[i]}
-        </motion.span>
-      </AnimatePresence>
-      <motion.span
-        className="pointer-events-none absolute bottom-[0.02em] left-0 h-[0.07em] w-[88%] origin-left rounded-full bg-gradient-to-r from-brand to-brand/20"
-        initial={reduced ? false : { scaleX: 0 }}
-        animate={{ scaleX: 1 }}
-        transition={{ duration: 0.8, ease: ENTER_EASE, delay: delay + 0.7 }}
-      />
-    </span>
-  );
-}
-
-/** A small status chip floating over the frame's edge, drifting with the pointer at its depth. */
-function FloatChip({
-  mx,
-  my,
-  depth,
-  delay,
-  float = 0,
-  className,
-  children,
-}: {
-  mx: MotionValue<number>;
-  my: MotionValue<number>;
-  depth: number;
-  delay: number;
-  float?: number;
-  className?: string;
-  children: ReactNode;
-}): JSX.Element {
-  const x = useTransform(mx, (v) => v * depth);
-  const y = useTransform(my, (v) => v * depth);
-  return (
-    <motion.div
-      aria-hidden
-      style={{ x, y }}
-      className={cn('pointer-events-none absolute z-[2] hidden lg:block', className)}
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 14, scale: 0.9 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: 'spring', bounce: 0.4, duration: 0.7, delay }}
-      >
-        <div
-          className="flex items-center gap-2 whitespace-nowrap rounded-xl border border-edge-strong bg-surface/85 px-3 py-2 text-xs shadow-[0_18px_40px_-18px_rgb(0_0_0/0.7)] backdrop-blur-md motion-safe:animate-float"
-          style={{ animationDelay: `${float}s` }}
-        >
-          {children}
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-/**
- * The lit ground: a warm pool of brand light from the top left over a fine dot field, and a second,
- * smaller pool that follows the pointer across the frame.
- */
-function LitFrame({ cardY }: { cardY?: MotionValue<number> }): JSX.Element {
-  const ref = useRef<HTMLDivElement | null>(null);
-  function onPointerMove(event: ReactPointerEvent<HTMLDivElement>): void {
-    const el = ref.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty('--spot-x', `${event.clientX - rect.left}px`);
-    el.style.setProperty('--spot-y', `${event.clientY - rect.top}px`);
-  }
-  return (
-    <div
-      ref={ref}
-      onPointerMove={onPointerMove}
-      className="group/frame relative h-full overflow-hidden rounded-[20px] border border-edge bg-surface-sunken"
-    >
-      <div
-        aria-hidden
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(120% 90% at 0% 0%, rgb(var(--ff-brand) / 0.28), transparent 55%), radial-gradient(80% 70% at 100% 100%, rgb(var(--ff-accent) / 0.14), transparent 60%)',
-        }}
-      />
-      <div
-        aria-hidden
-        className="absolute inset-0 opacity-60"
-        style={{
-          backgroundImage: 'radial-gradient(rgb(var(--ff-fg) / 0.12) 1px, transparent 1px)',
-          backgroundSize: '18px 18px',
-          maskImage: 'linear-gradient(135deg, black, transparent 75%)',
-          WebkitMaskImage: 'linear-gradient(135deg, black, transparent 75%)',
-        }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/frame:opacity-100"
-        style={{
-          background:
-            'radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(var(--ff-brand) / 0.2), transparent 70%)',
-        }}
-      />
-      {/* The window runs past the frame's right and bottom edges; the frame cuts it there. */}
-      <div className="absolute bottom-[-2.5rem] left-4 right-[-1.75rem] top-4 sm:left-10 sm:top-10 lg:left-16 lg:top-16">
+    <div className="relative h-full overflow-hidden rounded-[20px] border border-edge bg-surface-sunken">
+      <div className="absolute bottom-[-2.5rem] left-4 right-[-1.75rem] top-4 sm:left-10 sm:top-10 lg:left-14 lg:top-14">
         <WorkspaceWindow />
       </div>
-      <motion.div
-        style={cardY ? { y: cardY } : undefined}
-        className="absolute bottom-6 left-6 hidden w-[300px] sm:block lg:bottom-8 lg:left-8"
-      >
-        <RepairLoopCard />
-      </motion.div>
     </div>
   );
 }
@@ -437,7 +210,7 @@ function WorkspaceWindow(): JSX.Element {
     <div
       role="group"
       aria-label="Example BuildSmith workspace repairing a failing test"
-      className="flex h-full flex-col overflow-hidden rounded-xl border border-edge-strong bg-surface shadow-[0_30px_80px_-20px_rgb(0_0_0/0.55)]"
+      className="flex h-full flex-col overflow-hidden rounded-xl border border-edge-strong bg-surface "
     >
       <div className="flex items-center gap-3 border-b border-edge px-4 py-2.5">
         <span className="whitespace-nowrap font-mono text-xs text-fg-subtle">todo-app</span>
@@ -755,124 +528,6 @@ function LogsTab({ accepted }: { accepted: boolean }): JSX.Element {
           <span className="truncate text-fg-muted">{text}</span>
         </p>
       ))}
-    </div>
-  );
-}
-
-const LOOP_STEPS = [
-  { label: 'Run tests', detail: '3 failing' },
-  { label: 'Apply patch', detail: 'todos.ts' },
-  { label: 'Re-run suite', detail: '0 failing' },
-] as const;
-
-/**
- * The one result card. It shows the finished run first, holds, then replays its three steps 0.7s
- * apart and holds again (~3.9s a cycle). Pointer entry restarts it; the disc pauses it. Under
- * reduced motion it stays on the finished frame.
- */
-function RepairLoopCard(): JSX.Element {
-  const reduced = useReducedMotion() ?? false;
-  const [shown, setShown] = useState<number>(LOOP_STEPS.length);
-  const [paused, setPaused] = useState(false);
-  const timers = useRef<number[]>([]);
-
-  const clear = (): void => {
-    timers.current.forEach((t) => window.clearTimeout(t));
-    timers.current = [];
-  };
-
-  const run = useCallback((): void => {
-    clear();
-    setShown(LOOP_STEPS.length);
-    const at = (ms: number, fn: () => void): void => {
-      timers.current.push(window.setTimeout(fn, ms));
-    };
-    at(1800, () => setShown(0));
-    LOOP_STEPS.forEach((_, i) => at(2100 + i * 700, () => setShown(i + 1)));
-    at(2100 + LOOP_STEPS.length * 700 + 1200, run);
-  }, []);
-
-  useEffect(() => {
-    if (reduced || paused) {
-      clear();
-      setShown(LOOP_STEPS.length);
-      return clear;
-    }
-    run();
-    return clear;
-  }, [reduced, paused, run]);
-
-  const converged = shown === LOOP_STEPS.length;
-
-  return (
-    <div
-      onPointerEnter={() => {
-        if (!reduced && !paused) run();
-      }}
-      className="relative rounded-xl border border-edge-strong bg-surface-overlay p-4 shadow-[0_20px_50px_-12px_rgb(0_0_0/0.5)]"
-    >
-      <div className="flex items-center gap-2">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand/15 text-brand-text">
-          <Wrench className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-        </span>
-        <span className="text-sm font-medium text-fg">Repair loop</span>
-        <span
-          className={cn(
-            'ml-auto rounded-full px-2 py-0.5 text-xs transition-colors duration-300',
-            converged ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning',
-          )}
-        >
-          {converged ? 'converged' : 'running'}
-        </span>
-      </div>
-      <ol className="mt-3 space-y-1.5" aria-label="Example repair run">
-        {LOOP_STEPS.map((step, i) => (
-          <li key={step.label} className="flex h-7 items-center gap-2.5 text-[13px]">
-            <AnimatePresence initial={false} mode="wait">
-              {i < shown ? (
-                <motion.span
-                  key="done"
-                  initial={{ scale: 0.7, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.16, ease: ENTER_EASE }}
-                  className="flex h-4 w-4 items-center justify-center rounded-full bg-success text-fg-inverted"
-                >
-                  <Check className="h-2.5 w-2.5" strokeWidth={3.5} aria-hidden />
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="todo"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="h-4 w-4 rounded-full border border-edge-strong"
-                />
-              )}
-            </AnimatePresence>
-            <span className={cn('transition-colors', i < shown ? 'text-fg' : 'text-fg-subtle')}>
-              {step.label}
-            </span>
-            <span className="ml-auto font-mono text-xs text-fg-subtle">
-              {i < shown ? step.detail : '…'}
-            </span>
-          </li>
-        ))}
-      </ol>
-      {!reduced ? (
-        <button
-          type="button"
-          onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? 'Play the repair loop' : 'Pause the repair loop'}
-          className="absolute -bottom-3 -right-3 flex h-7 w-7 items-center justify-center rounded-full border border-edge-strong bg-surface text-fg-muted transition-colors hover:text-fg"
-        >
-          {paused ? (
-            <Play className="h-3 w-3" aria-hidden />
-          ) : (
-            <Pause className="h-3 w-3" aria-hidden />
-          )}
-        </button>
-      ) : null}
     </div>
   );
 }

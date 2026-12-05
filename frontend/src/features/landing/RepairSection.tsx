@@ -128,7 +128,7 @@ export function RepairSection(): JSX.Element {
             A repair loop that knows when to stop
           </h2>
           <p
-            data-reveal="support"
+            data-reveal="words"
             className="text-base leading-[1.65] text-fg-muted sm:text-lg lg:col-span-5 lg:col-start-8"
           >
             Failing tests go to a diff-aware repair agent. It patches the app and re-runs the suite,
@@ -144,16 +144,6 @@ export function RepairSection(): JSX.Element {
           data-reveal="card"
           className="relative mt-4 overflow-hidden rounded-2xl border border-edge bg-surface-sunken"
         >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 transition-[background] duration-700"
-            style={{
-              background:
-                step === LAST
-                  ? 'radial-gradient(80% 70% at 50% 110%, rgb(var(--ff-warning) / 0.14), transparent 70%)'
-                  : 'radial-gradient(70% 60% at 0% 0%, rgb(var(--ff-brand) / 0.12), transparent 65%)',
-            }}
-          />
           <div className="relative grid grid-cols-1 lg:h-[clamp(17rem,calc(100svh-29rem),26rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <Editor step={step} />
             <Tests step={step} />

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { BrandMark } from '../../components/BrandMark';
 import { cn } from '../../lib/cn';
 import { gsap, motionOK, safeAnimate, useGSAP } from '../../lib/gsap';
 import { useAuthStore } from '../../lib/stores/authStore';
+import { Cursor } from './Cursor';
 import { HeroSection } from './HeroSection';
 import { OracleMoment } from './OracleMoment';
 import { RepairSection } from './RepairSection';
@@ -108,17 +109,9 @@ const NAV_IDS = ['stages', 'repair', 'ship'];
 
 function Nav(): JSX.Element {
   const token = useAuthStore((s) => s.token);
-  const reduced = useReducedMotion() ?? false;
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const activeSection = useActiveSection(NAV_IDS);
-  // A hairline along the nav's lower edge that fills as you read down the page.
-  const { scrollYProgress } = useScroll();
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 260,
-    damping: 40,
-    restDelta: 0.001,
-  });
 
   useEffect(() => {
     const onScroll = (): void => setScrolled(window.scrollY > 8);
@@ -164,10 +157,6 @@ function Nav(): JSX.Element {
             to="/demo"
             className="group/demo ml-1 flex items-center gap-2 rounded-full px-3.5 py-2 text-sm text-fg-muted transition-colors hover:text-fg"
           >
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-brand/60 motion-safe:animate-ping" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
-            </span>
             Live demo
           </Link>
         </nav>
@@ -207,15 +196,6 @@ function Nav(): JSX.Element {
           </button>
         </div>
       </div>
-
-      <motion.span
-        aria-hidden
-        style={{ scaleX: reduced ? scrollYProgress : smoothProgress }}
-        className={cn(
-          'absolute inset-x-0 -bottom-px h-px origin-left bg-brand transition-opacity duration-300',
-          scrolled ? 'opacity-100' : 'opacity-0',
-        )}
-      />
 
       <AnimatePresence>
         {open ? (
@@ -279,24 +259,25 @@ function ClosingFooter(): JSX.Element {
   const ref = useRef<HTMLElement | null>(null);
   useSectionReveal(ref);
 
-  // The wordmark at the foot of the page rises into place over the last stretch of scroll.
+  // The wordmark at the foot of the page assembles letter by letter over the last stretch of scroll.
   useGSAP(
     () => {
       const root = ref.current;
       if (!motionOK() || !root) return;
       return safeAnimate('footer wordmark', () => {
         gsap.fromTo(
-          '[data-wordmark]',
-          { yPercent: 55, opacity: 0.15 },
+          '[data-wordmark-letter]',
+          { yPercent: 70, opacity: 0 },
           {
             yPercent: 0,
             opacity: 1,
             ease: 'none',
+            stagger: 0.06,
             scrollTrigger: {
               trigger: '[data-wordmark]',
               start: 'top bottom',
               end: 'bottom bottom',
-              scrub: 0.4,
+              scrub: 0.5,
             },
           },
         );
@@ -330,7 +311,7 @@ function ClosingFooter(): JSX.Element {
             Start with a screenshot. End with a URL.
           </h2>
           <div className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <p data-reveal="support" className="max-w-[32rem] text-lg leading-[1.6] text-fg-muted">
+            <p data-reveal="words" className="max-w-[32rem] text-lg leading-[1.6] text-fg-muted">
               Open a project, drop in a screenshot or a spec, and approve each stage as the run
               reaches it.
             </p>
@@ -404,9 +385,17 @@ function ClosingFooter(): JSX.Element {
       <div aria-hidden className="relative z-[1] mt-10 overflow-hidden">
         <p
           data-wordmark
-          className="select-none whitespace-nowrap bg-gradient-to-b from-fg/20 via-fg/[0.08] to-transparent bg-clip-text text-center text-[clamp(4rem,16vw,15rem)] font-medium leading-[0.8] tracking-[-0.06em] text-transparent"
+          className="select-none whitespace-nowrap text-center text-[clamp(4rem,16vw,15rem)] font-medium leading-[0.8] tracking-[-0.06em]"
         >
-          BuildSmith
+          {'BuildSmith'.split('').map((ch, i) => (
+            <span
+              key={i}
+              data-wordmark-letter
+              className="inline-block bg-gradient-to-b from-fg/20 via-fg/[0.08] to-transparent bg-clip-text text-transparent"
+            >
+              {ch}
+            </span>
+          ))}
         </p>
       </div>
     </footer>
@@ -477,6 +466,7 @@ export default function Landing(): JSX.Element {
         Skip to content
       </a>
       <Nav />
+      <Cursor />
       <main id="main">
         <HeroSection />
         <ToolStrip />
