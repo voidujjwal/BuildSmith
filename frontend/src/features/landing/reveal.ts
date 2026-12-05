@@ -67,7 +67,7 @@ export function useSectionReveal(
         wordSplits.forEach((split, i) => {
           gsap.fromTo(
             split.words,
-            { opacity: 0.18 },
+            { opacity: 0.55 },
             {
               opacity: 1,
               ease: 'none',
@@ -75,7 +75,7 @@ export function useSectionReveal(
               scrollTrigger: {
                 trigger: words[i],
                 start: 'top 88%',
-                end: 'bottom 58%',
+                end: 'bottom 72%',
                 scrub: true,
               },
             },

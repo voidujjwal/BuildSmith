@@ -42,11 +42,11 @@ const COPY: Record<Stage, StageCopy> = {
     ],
   },
   test: {
-    line: 'Unit and end-to-end suites run in the sandbox. A failure starts the bounded repair loop on its own.',
+    line: 'Unit and end-to-end suites run in the sandbox. A failure starts the repair loop on its own.',
     points: [
       'Tests are written from requirements',
       'The repair agent cannot edit tests',
-      'Stops at its caps and hands back',
+      'Stops at set limits and hands back',
     ],
   },
   deploy: {
@@ -101,6 +101,18 @@ export function StagesSection(): JSX.Element {
     prevIndex.current = index;
   }, [index]);
 
+  // On phones the tabs sit in one scrolling row: keep the selected one in view.
+  useEffect(() => {
+    const tab = tabRefs.current[index];
+    const row = tab?.parentElement;
+    if (!tab || !row || row.scrollWidth <= row.clientWidth) return;
+    const offset = tab.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    row.scrollTo({
+      left: row.scrollLeft + offset - (row.clientWidth - tab.offsetWidth) / 2,
+      behavior: reduced ? 'auto' : 'smooth',
+    });
+  }, [index, reduced]);
+
   useGSAP(
     () => {
       const root = wrapRef.current;
@@ -113,13 +125,13 @@ export function StagesSection(): JSX.Element {
           const st = ScrollTrigger.create({
             trigger: section,
             start: 'top top',
-            end: () => `+=${Math.round(window.innerHeight * 0.6 * STEPS)}`,
+            end: () => `+=${Math.round(window.innerHeight * 0.45 * STEPS)}`,
             pin: true,
             anticipatePin: 1,
             snap: {
               snapTo: 1 / STEPS,
               duration: { min: 0.2, max: 0.5 },
-              delay: 0.06,
+              delay: 0.18,
               ease: 'power2.inOut',
             },
             onUpdate: (self) => {
@@ -193,7 +205,7 @@ export function StagesSection(): JSX.Element {
           aria-label="Pipeline stages"
           onKeyDown={onKey}
           data-reveal="support"
-          className="mt-8 grid grid-cols-3 border-b border-edge sm:grid-cols-6"
+          className="-mx-6 mt-8 flex overflow-x-auto border-b border-edge px-6 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
         >
           {STAGE_ORDER.map((stage, i) => {
             const Icon = STAGE_ICONS[stage];
@@ -213,7 +225,7 @@ export function StagesSection(): JSX.Element {
                 tabIndex={selected ? 0 : -1}
                 onClick={() => choose(stage)}
                 className={cn(
-                  'relative flex h-12 items-center justify-center gap-2 rounded-lg text-sm transition-colors duration-150',
+                  'relative flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-sm transition-colors duration-150 sm:px-0',
                   selected ? 'text-fg' : 'text-fg-subtle hover:text-fg',
                 )}
               >
@@ -256,7 +268,19 @@ export function StagesSection(): JSX.Element {
 
         <div data-reveal="deco" className="mt-3 flex justify-end">
           <span className="font-mono text-xs text-fg-subtle">
-            {pinned ? 'Scroll to step through' : 'Pick a stage'}
+            {pinned ? (
+              <span className="flex items-center gap-3">
+                Scroll to step through
+                <a
+                  href="#oracle"
+                  className="-my-2 py-2 text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
+                >
+                  Skip to tests
+                </a>
+              </span>
+            ) : (
+              'Pick a stage'
+            )}
           </span>
         </div>
 

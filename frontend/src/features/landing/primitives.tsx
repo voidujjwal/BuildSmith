@@ -39,7 +39,7 @@ export function Section({
       ref={ref}
       id={id}
       aria-labelledby={labelledBy}
-      className={cn('relative min-h-[100svh] pb-16 pt-24 lg:pb-20 lg:pt-[120px]', className)}
+      className={cn('relative pb-16 lg:min-h-[100svh] pt-24 lg:pb-20 lg:pt-[120px]', className)}
     >
       <div className={cn(WRAP, 'relative z-[1]')}>{children}</div>
     </section>

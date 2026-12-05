@@ -229,7 +229,7 @@ function Nav(): JSX.Element {
               >
                 Live demo
                 <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-medium tracking-normal text-brand-text">
-                  no sign-up
+                  no sign‑up
                 </span>
               </Link>
               <div className="mt-8 flex flex-col gap-3">
@@ -291,7 +291,7 @@ function ClosingFooter(): JSX.Element {
       ref={ref}
       id="contact"
       aria-labelledby="close-h"
-      className="relative flex min-h-[100svh] flex-col overflow-hidden bg-surface-sunken pb-10 pt-24 lg:pt-[120px]"
+      className="relative flex flex-col overflow-hidden bg-surface-sunken lg:min-h-[100svh] pb-10 pt-24 lg:pt-[120px]"
     >
       <div
         aria-hidden
@@ -320,7 +320,7 @@ function ClosingFooter(): JSX.Element {
               className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6"
             >
               <TextLink to="/demo" className="justify-center">
-                Try the live demo first
+                Try the demo first, no sign‑up
               </TextLink>
               <CtaLink
                 to={token ? '/dashboard' : '/register'}
@@ -353,7 +353,7 @@ function ClosingFooter(): JSX.Element {
                 </span>
               </a>
               <p className="mt-4 max-w-[22rem] text-[15px] leading-relaxed text-fg-muted">
-                Requirements, design, build, test, deploy and validate. In any order you like.
+                Requirements, design, build, test, deploy and validate. Start at any stage.
               </p>
             </div>
             <FooterColumn title="Product">
@@ -374,7 +374,7 @@ function ClosingFooter(): JSX.Element {
             </FooterColumn>
           </div>
           <div className="mt-10 flex flex-col gap-2 text-[13px] text-fg-subtle sm:flex-row sm:justify-between">
-            <p>© 2026 BuildSmith · v{__APP_VERSION__}</p>
+            <p>© 2026 BuildSmith</p>
             <p>
               Product names and logos are trademarks of their owners. Icons: gilbarbara/logos,
               Simple Icons (CC0).

@@ -81,7 +81,7 @@ export function ShipSection(): JSX.Element {
     <Section id="ship" labelledBy="ship-h">
       <SectionHeading
         id="ship-h"
-        lead="Generated code never runs on your machine or in the control plane. It runs in its own container, ships to hosting you own, and is checked where your users will meet it."
+        lead="Generated code never runs on your machine or inside BuildSmith itself. It runs in its own container, ships to hosting you own, and is checked where your users will meet it."
       >
         Sandbox in, live URL out
       </SectionHeading>
@@ -245,7 +245,7 @@ const TERMINAL: Array<{ text: string; kind: 'cmd' | 'out' | 'ok' }> = [
   { text: 'pnpm install', kind: 'cmd' },
   { text: '+412 packages · 6.1s', kind: 'out' },
   { text: 'pnpm test', kind: 'cmd' },
-  { text: '✓ 18 passed · 0 failed', kind: 'ok' },
+  { text: '✓ 22 passed · 0 failed', kind: 'ok' },
   { text: 'pnpm build', kind: 'cmd' },
   { text: 'dist/ ready · 182 kB', kind: 'ok' },
 ];

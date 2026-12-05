@@ -11,7 +11,7 @@ import { CtaLink, ENTER_EASE, TextLink, WRAP } from './primitives';
 const HEADLINE = 'The AI app builder that ships tested code';
 const LEAD_WORDS = 'The AI app builder that ships'.split(' ');
 /** What the shipped code has been through; the headline's one word that changes. */
-const SHIPS = ['tested', 'repaired', 'deployed', 'verified'];
+const SHIPS = ['tested', 'deployed', 'verified'];
 const GLYPHS = 'abcdefghijklmnopqrstuvwxyz';
 const WORD_GAP = 0.07;
 
@@ -44,7 +44,7 @@ export function HeroSection(): JSX.Element {
       className="relative overflow-hidden pb-6 pt-24 lg:h-[100svh] lg:min-h-[44rem] lg:pb-16 lg:pt-[120px]"
     >
       <div className={cn(WRAP, 'relative z-[1] grid gap-10 lg:h-full lg:grid-cols-12 lg:gap-6')}>
-        <div className="flex flex-col lg:col-span-5">
+        <div className="flex flex-col lg:col-span-5 lg:justify-center lg:pb-12">
           <motion.p
             {...(reduced
               ? {}
@@ -56,7 +56,7 @@ export function HeroSection(): JSX.Element {
             className="mb-5 inline-flex items-center gap-2 text-sm text-fg-muted"
           >
             <span className="relative flex h-2 w-2">
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-fg-subtle" />
             </span>
             Six stages, from screenshot to live URL
           </motion.p>
@@ -98,7 +98,7 @@ export function HeroSection(): JSX.Element {
               {token ? 'Open your dashboard' : 'Start a project'}
             </CtaLink>
             <TextLink to="/demo" className="justify-center sm:justify-start">
-              Try the live demo
+              Try the demo, no sign‑up
             </TextLink>
           </motion.div>
         </div>
@@ -150,7 +150,7 @@ function RiseWord({
 }
 
 /**
- * The word that changes. Every few seconds it decodes into the next one: the letters shuffle and
+ * The word that changes. It decodes through each word once and comes to rest on "tested": the letters shuffle and
  * then lock in from left to right, while its slot glides to the new word's width, so the line
  * never leaves a gap. Under reduced motion it stays on "tested".
  */
@@ -168,8 +168,10 @@ function DecodeWord({ reduced }: { reduced: boolean }): JSX.Element {
     return () => window.removeEventListener('resize', read);
   }, []);
 
+  const done = useRef(false);
   useEffect(() => {
-    if (reduced) return;
+    if (index !== 0) done.current = true;
+    if (reduced || (index === 0 && done.current)) return;
     const t = window.setTimeout(
       () => setIndex((i) => (i + 1) % SHIPS.length),
       index === 0 ? 3600 : 2800,
@@ -297,7 +299,7 @@ function WorkspaceWindow(): JSX.Element {
               accepted ? 'border-success/30 text-success' : 'border-edge text-fg-muted',
             )}
           >
-            {accepted ? 'converged' : patch === 'rejected' ? 'patch 3 of 5' : 'patch 2 of 5'}
+            {accepted ? 'all passing' : patch === 'rejected' ? 'patch 3 of 5' : 'patch 2 of 5'}
           </span>
         </span>
       </div>
@@ -470,7 +472,7 @@ function RepairTab({
                 <button
                   type="button"
                   onClick={() => setPatch('accepted')}
-                  className="whitespace-nowrap rounded-md bg-brand px-2.5 py-1 text-xs font-medium text-fg-inverted transition-[background-color,transform] hover:bg-brand-hover active:scale-[0.97]"
+                  className="whitespace-nowrap rounded-md border border-edge-strong bg-surface-raised px-2.5 py-1 text-xs font-medium text-fg transition-[border-color,transform] hover:border-fg/40 active:scale-[0.97]"
                 >
                   Accept patch
                 </button>
@@ -575,7 +577,7 @@ function ResultsTab({ accepted }: { accepted: boolean }): JSX.Element {
 
 function LogsTab({ accepted }: { accepted: boolean }): JSX.Element {
   const lines = accepted
-    ? [...LOG_LINES, ['suite', '22 passed · 0 failing · converged'] as [string, string]]
+    ? [...LOG_LINES, ['suite', '22 passed · 0 failing'] as [string, string]]
     : LOG_LINES;
   return (
     <div className="mt-4 space-y-1.5 rounded-lg border border-edge bg-surface-sunken p-3 font-mono text-[12px] leading-relaxed">

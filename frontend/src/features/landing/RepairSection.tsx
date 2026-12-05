@@ -61,13 +61,13 @@ export function RepairSection(): JSX.Element {
           const st = ScrollTrigger.create({
             trigger: section,
             start: 'top top',
-            end: () => `+=${Math.round(window.innerHeight * 0.55 * LAST)}`,
+            end: () => `+=${Math.round(window.innerHeight * 0.42 * LAST)}`,
             pin: true,
             anticipatePin: 1,
             snap: {
               snapTo: 1 / LAST,
               duration: { min: 0.2, max: 0.5 },
-              delay: 0.06,
+              delay: 0.18,
               ease: 'power2.inOut',
             },
             onUpdate: (self) => {
@@ -91,11 +91,11 @@ export function RepairSection(): JSX.Element {
     { scope: wrapRef },
   );
 
-  // Not pinned: play the run by itself while it is on screen, until someone picks a step.
+  // Not pinned: play the run once by itself while it is on screen, until someone picks a step.
   useEffect(() => {
-    if (pinned || manual || !inView || !motionOK()) return;
+    if (pinned || manual || !inView || step === LAST || !motionOK()) return;
     const t = window.setTimeout(() => {
-      const next = step === LAST ? 0 : step + 1;
+      const next = step + 1;
       stepRef.current = next;
       setStep(next);
     }, AUTOPLAY_MS[step]);
@@ -131,9 +131,8 @@ export function RepairSection(): JSX.Element {
             data-reveal="words"
             className="text-base leading-[1.65] text-fg-muted sm:text-lg lg:col-span-5 lg:col-start-8"
           >
-            Failing tests go to a diff-aware repair agent. It patches the app and re-runs the suite,
-            and the moment a guard trips it stops and hands the run back to you. Your tests stay
-            read-only.
+            Failing tests go to a repair agent. It patches the app and runs the tests again. If it
+            stops making progress or reaches a limit, it stops and hands the run back to you.
           </p>
         </div>
 
@@ -152,7 +151,7 @@ export function RepairSection(): JSX.Element {
           <Guards step={step} />
         </div>
         <p className="sr-only" aria-live="polite">
-          {`Step ${step + 1} of ${STEPS.length}: ${STEPS[step].label}.`}
+          {pinned || manual ? `Step ${step + 1} of ${STEPS.length}: ${STEPS[step].label}.` : ''}
         </p>
       </Section>
     </div>
@@ -175,7 +174,19 @@ function StepTrack({
       <div className="mb-2 flex items-center justify-between font-mono text-[11px] text-fg-subtle">
         <span>{STEPS[step].round ? `round ${STEPS[step].round} of 5` : 'loop stopped'}</span>
         <span className="hidden sm:inline">
-          {pinned ? 'Scroll to step through' : 'Pick a step'}
+          {pinned ? (
+            <span className="flex items-center gap-3">
+              Scroll to step through
+              <a
+                href="#ship"
+                className="-my-2 py-2 text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
+              >
+                Skip to deploy
+              </a>
+            </span>
+          ) : (
+            'Pick a step'
+          )}
         </span>
       </div>
       <ol className="grid grid-cols-6 gap-1.5">
@@ -414,7 +425,7 @@ function Tests({ step }: { step: number }): JSX.Element {
       <div className="flex items-center gap-2 border-b border-edge px-4 py-2.5 text-[12px]">
         <span className="font-mono text-fg">todos.spec.ts</span>
         <span className="ml-auto flex items-center gap-3 font-mono">
-          <span className="text-success">{15 + TESTS.length - failing} passing</span>
+          <span className="text-success">{17 + TESTS.length - failing} passing</span>
           <motion.span
             key={failing}
             initial={{ scale: 1.35 }}
@@ -496,7 +507,7 @@ function Tests({ step }: { step: number }): JSX.Element {
             </motion.li>
           );
         })}
-        <li className="px-3 pt-1 font-mono text-[10.5px] text-fg-faint">+ 15 more passing</li>
+        <li className="px-3 pt-1 font-mono text-[10.5px] text-fg-faint">+ 17 more passing</li>
       </ul>
     </div>
   );
@@ -549,7 +560,7 @@ function HandBack({ show }: { show: boolean }): JSX.Element {
               ))}
             </div>
             <div aria-hidden className="mt-4 flex gap-2">
-              <span className="rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-fg-inverted">
+              <span className="rounded-md border border-edge-strong bg-surface-raised px-3 py-1.5 text-xs font-medium text-fg">
                 Review the patch
               </span>
               <span className="rounded-md border border-edge px-3 py-1.5 text-xs text-fg-muted">
