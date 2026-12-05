@@ -15,9 +15,9 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
-import { Badge, Button } from '../../components/ui';
+import { Badge, Button, Modal } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import {
   STAGE_ICONS,
@@ -55,6 +55,8 @@ export function DemoDashboard(): JSX.Element {
   const [params, setParams] = useSearchParams();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState('');
+  // A name typed into the composer waits here while the demo explains what it can and cannot do.
+  const [pending, setPending] = useState<string | null>(null);
   const reduced = useReducedMotion() ?? false;
   const now = useNow();
 
@@ -84,7 +86,15 @@ export function DemoDashboard(): JSX.Element {
   function submit(event: FormEvent): void {
     event.preventDefault();
     if (!name.trim()) return;
-    open(create(name));
+    setPending(name.trim());
+  }
+
+  function runSample(): void {
+    if (!pending) return;
+    const id = create(pending);
+    setPending(null);
+    setName('');
+    open(id);
   }
 
   const activity = projects
@@ -114,6 +124,7 @@ export function DemoDashboard(): JSX.Element {
         variants={grid}
         initial={reduced ? false : 'hidden'}
         animate="visible"
+        data-tour="stats"
         className="grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
         <Stat icon={FolderKanban} label="Projects" value={projects.length} />
@@ -130,6 +141,7 @@ export function DemoDashboard(): JSX.Element {
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           <form
+            data-tour="composer"
             onSubmit={submit}
             className="rounded-2xl border border-edge bg-surface p-2 shadow-[0_18px_50px_-34px_rgb(0_0_0/0.6)] transition-[border-color,box-shadow] focus-within:border-brand/50 focus-within:shadow-[0_0_0_4px_rgb(var(--ff-brand)/0.12)]"
           >
@@ -173,6 +185,7 @@ export function DemoDashboard(): JSX.Element {
               variants={grid}
               initial={reduced ? false : 'hidden'}
               animate="visible"
+              data-tour="cards"
               className="grid grid-cols-1 gap-4 sm:grid-cols-2"
             >
               <AnimatePresence initial={false}>
@@ -199,7 +212,7 @@ export function DemoDashboard(): JSX.Element {
         </div>
 
         <aside className="space-y-4">
-          <section className="rounded-2xl border border-edge bg-surface">
+          <section data-tour="activity" className="rounded-2xl border border-edge bg-surface">
             <header className="flex items-center gap-2 border-b border-edge px-4 py-3">
               <Activity aria-hidden className="h-4 w-4 text-fg-subtle" />
               <h2 className="text-sm font-medium text-fg">Activity</h2>
@@ -246,7 +259,7 @@ export function DemoDashboard(): JSX.Element {
             </ul>
           </section>
 
-          <section className="rounded-2xl border border-edge bg-surface p-4">
+          <section data-tour="try" className="rounded-2xl border border-edge bg-surface p-4">
             <h2 className="text-sm font-medium text-fg">Things to try</h2>
             <ul className="mt-3 space-y-2">
               {(
@@ -291,6 +304,42 @@ export function DemoDashboard(): JSX.Element {
           </section>
         </aside>
       </div>
+
+      <Modal
+        open={pending !== null}
+        onClose={() => setPending(null)}
+        title="This is only a demo"
+        description="The demo runs sample projects. It can't build your own app."
+        footer={
+          <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="ghost" onClick={() => setPending(null)}>
+              Cancel
+            </Button>
+            <Button variant="secondary" onClick={runSample} className="whitespace-nowrap">
+              Try it as a sample run
+            </Button>
+            <Link
+              to="/register"
+              className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-brand px-3.5 text-sm font-medium text-fg-inverted transition-colors hover:bg-brand-hover"
+            >
+              Create a free account
+              <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        }
+      >
+        <div className="space-y-3 text-sm leading-relaxed text-fg-muted">
+          <p>
+            <span className="font-medium text-fg">“{pending}”</span> won't really be built here.
+            Nothing in the demo is saved, and a new name only gets a simulated run with placeholder
+            requirements.
+          </p>
+          <p>
+            To build it for real, from your own screenshots or spec, with tests that run and hosting
+            you own, create a free account. It takes under a minute.
+          </p>
+        </div>
+      </Modal>
     </div>
   );
 }

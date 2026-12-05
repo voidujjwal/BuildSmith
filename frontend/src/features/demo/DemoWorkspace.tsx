@@ -75,7 +75,10 @@ export function DemoWorkspace({ project }: { project: DemoProject }): JSX.Elemen
             ) : null}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-edge bg-surface p-1">
+        <div
+          data-tour="toolbar"
+          className="flex flex-wrap items-center gap-1 rounded-xl border border-edge bg-surface p-1"
+        >
           <button
             type="button"
             role="switch"
@@ -135,7 +138,11 @@ export function DemoWorkspace({ project }: { project: DemoProject }): JSX.Elemen
       </header>
 
       {/* Below lg the stage rail becomes a strip of six chips. */}
-      <nav aria-label="Stages" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:hidden">
+      <nav
+        data-tour="stages-mobile"
+        aria-label="Stages"
+        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:hidden"
+      >
         {STAGE_ORDER.map((stage) => {
           const Icon = STAGE_ICONS[stage];
           const status = project.statuses[stage];
@@ -182,20 +189,22 @@ export function DemoWorkspace({ project }: { project: DemoProject }): JSX.Elemen
       >
         {stagesOpen ? (
           <aside className="hidden min-h-0 flex-col gap-4 overflow-auto lg:flex">
-            <Panel title="Stages">
-              <StageNavigator
-                statusByStage={project.statuses}
-                activeStage={project.active}
-                onSelect={(stage) => select(project.id, stage)}
-                onAction={(stage, action) => {
-                  if (action === 'skip') skip(project.id, stage);
-                  else if (action === 'unskip') unskip(project.id, stage);
-                  else if (action === 'refine') refine(project.id, stage);
-                  else if (project.statuses[stage] === 'empty') start(project.id, stage);
-                  else select(project.id, stage);
-                }}
-              />
-            </Panel>
+            <div data-tour="stages">
+              <Panel title="Stages">
+                <StageNavigator
+                  statusByStage={project.statuses}
+                  activeStage={project.active}
+                  onSelect={(stage) => select(project.id, stage)}
+                  onAction={(stage, action) => {
+                    if (action === 'skip') skip(project.id, stage);
+                    else if (action === 'unskip') unskip(project.id, stage);
+                    else if (action === 'refine') refine(project.id, stage);
+                    else if (project.statuses[stage] === 'empty') start(project.id, stage);
+                    else select(project.id, stage);
+                  }}
+                />
+              </Panel>
+            </div>
             <Panel title="Spend">
               <div className="flex items-baseline justify-between text-sm">
                 <CountUp
@@ -216,7 +225,10 @@ export function DemoWorkspace({ project }: { project: DemoProject }): JSX.Elemen
           </aside>
         ) : null}
 
-        <section className="min-h-[28rem] min-w-0 overflow-auto rounded-xl border border-edge bg-surface p-5 lg:min-h-0 lg:p-6">
+        <section
+          data-tour="panel"
+          className="min-h-[28rem] min-w-0 overflow-auto rounded-xl border border-edge bg-surface p-5 lg:min-h-0 lg:p-6"
+        >
           <StagePanel project={project} />
         </section>
 
