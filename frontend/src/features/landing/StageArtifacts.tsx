@@ -322,7 +322,7 @@ function DesignArtifact(): JSX.Element {
   const handle = useTransform(wipe, (v) => `${v}%`);
   const frame = useRef<HTMLDivElement | null>(null);
 
-  // On arrival the design wipes across the wireframe, then the accent cycles until you take over.
+  // On arrival the design wipes across the wireframe, then the accent steps through each option once.
   useEffect(() => {
     if (!live) return;
     const controls = animate(wipe, 58, { duration: 1.3, delay: 0.35, ease: ENTER_EASE });
@@ -330,13 +330,19 @@ function DesignArtifact(): JSX.Element {
   }, [live, wipe]);
   useEffect(() => {
     if (!live || touched) return;
-    const t = window.setInterval(() => setAccent((a) => (a + 1) % ACCENTS.length), 2400);
+    let shown = 0;
+    const t = window.setInterval(() => {
+      shown += 1;
+      setAccent(shown % ACCENTS.length);
+      if (shown >= ACCENTS.length) window.clearInterval(t);
+    }, 2400);
     return () => window.clearInterval(t);
   }, [live, touched]);
 
   function onMove(event: ReactPointerEvent<HTMLDivElement>): void {
     const el = frame.current;
-    if (!el) return;
+    // A second finger never takes over the wipe from the first.
+    if (!el || !event.isPrimary) return;
     const rect = el.getBoundingClientRect();
     const v = ((event.clientX - rect.left) / rect.width) * 100;
     wipe.set(Math.max(4, Math.min(96, v)));
@@ -345,13 +351,21 @@ function DesignArtifact(): JSX.Element {
   return (
     <div className="flex items-center justify-center gap-5 sm:gap-8">
       <Card className="p-1.5">
+        <input
+          type="range"
+          min={4}
+          max={96}
+          defaultValue={58}
+          onChange={(e) => wipe.set(Number(e.target.value))}
+          aria-label="Compare the wireframe with the design"
+          className="peer sr-only"
+        />
         <div
           ref={frame}
           onPointerMove={onMove}
           onPointerDown={onMove}
-          className="relative h-[15.5rem] w-[11.5rem] cursor-ew-resize touch-none select-none overflow-hidden rounded-[10px] bg-surface-sunken"
-          aria-label="Drag to compare the wireframe with the design"
-          role="img"
+          className="relative h-[15.5rem] w-[11.5rem] cursor-ew-resize touch-pan-y select-none overflow-hidden rounded-[10px] bg-surface-sunken peer-focus-visible:ring-2 peer-focus-visible:ring-brand"
+          aria-hidden
         >
           <MockScreen styled={false} accent={ACCENTS[accent]} />
           <motion.div className="absolute inset-0" style={{ clipPath: clip }}>
@@ -702,7 +716,9 @@ function TestArtifact(): JSX.Element {
             {status.text}
           </motion.span>
         </AnimatePresence>
-        <span className="ml-auto hidden font-mono text-[10px] text-fg-faint sm:inline">vitest · playwright</span>
+        <span className="ml-auto hidden font-mono text-[10px] text-fg-faint sm:inline">
+          vitest · playwright
+        </span>
       </div>
     </Card>
   );

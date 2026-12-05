@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { BrandMark } from '../../components/BrandMark';
 import { cn } from '../../lib/cn';
 import { gsap, motionOK, safeAnimate, useGSAP } from '../../lib/gsap';
 import { useAuthStore } from '../../lib/stores/authStore';
+import { Cursor } from './Cursor';
 import { HeroSection } from './HeroSection';
 import { OracleMoment } from './OracleMoment';
 import { RepairSection } from './RepairSection';
@@ -108,17 +109,9 @@ const NAV_IDS = ['stages', 'repair', 'ship'];
 
 function Nav(): JSX.Element {
   const token = useAuthStore((s) => s.token);
-  const reduced = useReducedMotion() ?? false;
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const activeSection = useActiveSection(NAV_IDS);
-  // A hairline along the nav's lower edge that fills as you read down the page.
-  const { scrollYProgress } = useScroll();
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 260,
-    damping: 40,
-    restDelta: 0.001,
-  });
 
   useEffect(() => {
     const onScroll = (): void => setScrolled(window.scrollY > 8);
@@ -164,10 +157,6 @@ function Nav(): JSX.Element {
             to="/demo"
             className="group/demo ml-1 flex items-center gap-2 rounded-full px-3.5 py-2 text-sm text-fg-muted transition-colors hover:text-fg"
           >
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-brand/60 motion-safe:animate-ping" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
-            </span>
             Live demo
           </Link>
         </nav>
@@ -175,7 +164,7 @@ function Nav(): JSX.Element {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           {token ? (
-            <CtaLink to="/dashboard" className="hidden h-9 px-4 text-sm sm:inline-flex">
+            <CtaLink to="/dashboard" className="hidden h-9 pl-4 pr-0.5 text-sm sm:inline-flex">
               Open dashboard
             </CtaLink>
           ) : (
@@ -186,7 +175,7 @@ function Nav(): JSX.Element {
               >
                 Sign in
               </Link>
-              <CtaLink to="/register" className="hidden h-9 px-4 text-sm sm:inline-flex">
+              <CtaLink to="/register" className="hidden h-9 pl-4 pr-0.5 text-sm sm:inline-flex">
                 Start a project
               </CtaLink>
             </>
@@ -207,15 +196,6 @@ function Nav(): JSX.Element {
           </button>
         </div>
       </div>
-
-      <motion.span
-        aria-hidden
-        style={{ scaleX: reduced ? scrollYProgress : smoothProgress }}
-        className={cn(
-          'absolute inset-x-0 -bottom-px h-px origin-left bg-brand transition-opacity duration-300',
-          scrolled ? 'opacity-100' : 'opacity-0',
-        )}
-      />
 
       <AnimatePresence>
         {open ? (
@@ -249,7 +229,7 @@ function Nav(): JSX.Element {
               >
                 Live demo
                 <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-medium tracking-normal text-brand-text">
-                  no sign-up
+                  no sign‑up
                 </span>
               </Link>
               <div className="mt-8 flex flex-col gap-3">
@@ -279,24 +259,25 @@ function ClosingFooter(): JSX.Element {
   const ref = useRef<HTMLElement | null>(null);
   useSectionReveal(ref);
 
-  // The wordmark at the foot of the page rises into place over the last stretch of scroll.
+  // The wordmark at the foot of the page assembles letter by letter over the last stretch of scroll.
   useGSAP(
     () => {
       const root = ref.current;
       if (!motionOK() || !root) return;
       return safeAnimate('footer wordmark', () => {
         gsap.fromTo(
-          '[data-wordmark]',
-          { yPercent: 55, opacity: 0.15 },
+          '[data-wordmark-letter]',
+          { yPercent: 70, opacity: 0 },
           {
             yPercent: 0,
             opacity: 1,
             ease: 'none',
+            stagger: 0.06,
             scrollTrigger: {
               trigger: '[data-wordmark]',
               start: 'top bottom',
               end: 'bottom bottom',
-              scrub: 0.4,
+              scrub: 0.5,
             },
           },
         );
@@ -310,7 +291,7 @@ function ClosingFooter(): JSX.Element {
       ref={ref}
       id="contact"
       aria-labelledby="close-h"
-      className="relative flex min-h-[100svh] flex-col overflow-hidden bg-surface-sunken pb-10 pt-24 lg:pt-[120px]"
+      className="relative flex flex-col overflow-hidden bg-surface-sunken lg:min-h-[100svh] pb-10 pt-24 lg:pt-[120px]"
     >
       <div
         aria-hidden
@@ -330,16 +311,16 @@ function ClosingFooter(): JSX.Element {
             Start with a screenshot. End with a URL.
           </h2>
           <div className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <p data-reveal="support" className="max-w-[32rem] text-lg leading-[1.6] text-fg-muted">
+            <p data-reveal="words" className="max-w-[32rem] text-lg leading-[1.6] text-fg-muted">
               Open a project, drop in a screenshot or a spec, and approve each stage as the run
               reaches it.
             </p>
             <div
               data-reveal="support"
-              className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6"
+              className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6"
             >
               <TextLink to="/demo" className="justify-center">
-                Try the live demo first
+                Try the demo first, no sign‑up
               </TextLink>
               <CtaLink
                 to={token ? '/dashboard' : '/register'}
@@ -355,9 +336,9 @@ function ClosingFooter(): JSX.Element {
         <div className="mt-auto pt-20">
           <div
             data-reveal="deco"
-            className="grid gap-10 border-t border-edge pt-10 sm:grid-cols-2 lg:grid-cols-12"
+            className="grid grid-cols-2 gap-x-6 gap-y-10 border-t border-edge pt-10 lg:grid-cols-12"
           >
-            <div className="lg:col-span-5">
+            <div className="col-span-2 lg:col-span-5">
               <a
                 href="#top"
                 onClick={(e) => {
@@ -372,7 +353,7 @@ function ClosingFooter(): JSX.Element {
                 </span>
               </a>
               <p className="mt-4 max-w-[22rem] text-[15px] leading-relaxed text-fg-muted">
-                Requirements, design, build, test, deploy and validate. In any order you like.
+                Requirements, design, build, test, deploy and validate. Start at any stage.
               </p>
             </div>
             <FooterColumn title="Product">
@@ -393,7 +374,7 @@ function ClosingFooter(): JSX.Element {
             </FooterColumn>
           </div>
           <div className="mt-10 flex flex-col gap-2 text-[13px] text-fg-subtle sm:flex-row sm:justify-between">
-            <p>© 2026 BuildSmith · v{__APP_VERSION__}</p>
+            <p>© 2026 BuildSmith</p>
             <p>
               Product names and logos are trademarks of their owners. Icons: gilbarbara/logos,
               Simple Icons (CC0).
@@ -404,9 +385,17 @@ function ClosingFooter(): JSX.Element {
       <div aria-hidden className="relative z-[1] mt-10 overflow-hidden">
         <p
           data-wordmark
-          className="select-none whitespace-nowrap bg-gradient-to-b from-fg/20 via-fg/[0.08] to-transparent bg-clip-text text-center text-[clamp(4rem,16vw,15rem)] font-medium leading-[0.8] tracking-[-0.06em] text-transparent"
+          className="select-none whitespace-nowrap text-center text-[clamp(4rem,16vw,15rem)] font-medium leading-[0.8] tracking-[-0.06em]"
         >
-          BuildSmith
+          {'BuildSmith'.split('').map((ch, i) => (
+            <span
+              key={i}
+              data-wordmark-letter
+              className="inline-block bg-gradient-to-b from-fg/20 via-fg/[0.08] to-transparent bg-clip-text text-transparent"
+            >
+              {ch}
+            </span>
+          ))}
         </p>
       </div>
     </footer>
@@ -477,12 +466,13 @@ export default function Landing(): JSX.Element {
         Skip to content
       </a>
       <Nav />
+      <Cursor />
       <main id="main">
         <HeroSection />
         <ToolStrip />
         <StagesSection />
-        <RepairSection />
         <OracleMoment />
+        <RepairSection />
         <ShipSection />
       </main>
       <ClosingFooter />

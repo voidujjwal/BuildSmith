@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ChevronRight, LayoutGrid, Plus, Sparkles } from 'lucide-react';
-import { useEffect } from 'react';
+import { ArrowLeft, ChevronRight, Compass, LayoutGrid, Plus, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router-dom';
 
 import { ThemeToggle } from '../../app/layout/ThemeToggle';
@@ -8,9 +8,11 @@ import { BrandMark } from '../../components/BrandMark';
 import { cn } from '../../lib/cn';
 import { STAGE_ORDER } from '../workspace/stageMeta';
 import { DemoDashboard } from './DemoDashboard';
+import { DemoTour } from './DemoTour';
 import { DemoWorkspace } from './DemoWorkspace';
 import type { DemoProject } from './demoData';
 import { useDemoStore } from './demoStore';
+import { tourSeen } from './tourSteps';
 
 /** A project's one-word state for the sidebar dot. */
 function dot(p: DemoProject): string {
@@ -33,6 +35,8 @@ export default function DemoApp(): JSX.Element {
   const stopAll = useDemoStore((s) => s.stopAll);
   const navigate = useNavigate();
   const reduced = useReducedMotion() ?? false;
+  // The tour opens by itself on the first visit, and from "Take the tour" after that.
+  const [touring, setTouring] = useState(() => !tourSeen());
   const project = projectId ? projects.find((p) => p.id === projectId) : undefined;
 
   useEffect(() => {
@@ -48,7 +52,10 @@ export default function DemoApp(): JSX.Element {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-surface-canvas">
-      <div className="relative flex shrink-0 items-center gap-3 overflow-hidden border-b border-brand/20 bg-brand/[0.08] px-4 py-2 text-[13px]">
+      <div
+        data-tour="banner"
+        className="relative flex shrink-0 items-center gap-3 overflow-hidden border-b border-brand/20 bg-brand/[0.08] px-4 py-2 text-[13px]"
+      >
         <span
           aria-hidden
           className="absolute inset-y-0 left-0 w-1/3 animate-shimmer bg-gradient-to-r from-transparent via-brand/10 to-transparent motion-reduce:hidden"
@@ -59,6 +66,15 @@ export default function DemoApp(): JSX.Element {
           <span className="text-fg-muted"> · sample projects, nothing you do here is saved</span>
         </p>
         <div className="relative ml-auto flex shrink-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setTouring(true)}
+            className="flex items-center gap-1.5 text-fg-muted transition-colors hover:text-fg"
+          >
+            <Compass aria-hidden className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Take the tour</span>
+            <span className="sm:hidden">Tour</span>
+          </button>
           <Link to="/" className="hidden text-fg-muted transition-colors hover:text-fg sm:inline">
             Exit demo
           </Link>
@@ -99,7 +115,11 @@ export default function DemoApp(): JSX.Element {
             </button>
           </div>
 
-          <nav className="min-h-0 flex-1 overflow-auto px-2 py-2" aria-label="Demo">
+          <nav
+            data-tour="projects"
+            className="min-h-0 flex-1 overflow-auto px-2 py-2"
+            aria-label="Demo"
+          >
             <NavLink
               to="/demo"
               end
@@ -249,6 +269,7 @@ export default function DemoApp(): JSX.Element {
           </main>
         </div>
       </div>
+      <DemoTour open={touring} onClose={() => setTouring(false)} />
     </div>
   );
 }

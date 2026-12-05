@@ -56,7 +56,7 @@ export function OracleMoment(): JSX.Element {
       id="oracle"
       aria-labelledby="oracle-h"
       data-moment="letters-assemble"
-      className="relative flex min-h-[100svh] items-start overflow-hidden pb-16 pt-24 lg:pt-[120px]"
+      className="relative flex items-start lg:min-h-[100svh] overflow-hidden pb-16 pt-24 lg:pt-[120px]"
     >
       <div className={WRAP}>
         <h2
@@ -82,8 +82,9 @@ export function OracleMoment(): JSX.Element {
 
         <div className="mt-14 grid gap-6 border-t border-edge pt-8 lg:grid-cols-12">
           <p data-reveal="support" className="text-lg leading-[1.6] text-fg-muted lg:col-span-5">
-            Tests are written from the requirements you approved. The repair agent can change your
-            app, never the suite, so a green run means the app does what you asked.
+            The tests decide when the app is done. They are written from the requirements you
+            approved, and the repair agent can change your app but never the tests, so passing means
+            the app does what you asked.
           </p>
           <ul className="grid grid-cols-2 gap-x-6 gap-y-3 text-[15px] text-fg lg:col-span-6 lg:col-start-7">
             {[
@@ -92,8 +93,11 @@ export function OracleMoment(): JSX.Element {
               'Traced to each requirement',
               'Read-only to the agent',
             ].map((item) => (
-              <li key={item} data-reveal="support" className="flex items-center gap-2.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
+              <li key={item} data-reveal="support" className="flex items-start gap-2.5">
+                <span
+                  className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
+                  aria-hidden
+                />
                 {item}
               </li>
             ))}

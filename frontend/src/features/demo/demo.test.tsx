@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { routes } from '../../app/router';
 import { useAuthStore } from '../../lib/stores/authStore';
 import { useDemoStore } from './demoStore';
+import { TOUR_KEY } from './tourSteps';
 
 const lastReply = (pid: string): string | undefined =>
   useDemoStore
@@ -53,6 +54,50 @@ describe('demo route', () => {
     expect(router.state.location.pathname).toBe('/demo');
     expect(screen.queryByText('Sign in to your account')).not.toBeInTheDocument();
     expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/projects'))).toBe(false);
+  });
+
+  async function openDemo(): Promise<ReturnType<typeof createMemoryRouter>> {
+    const router = createMemoryRouter(routes, { initialEntries: ['/demo'] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await screen.findByText('Live demo', undefined, { timeout: 15_000 });
+    return router;
+  }
+
+  it('starts a guided tour on the first visit only', async () => {
+    await openDemo();
+    expect(
+      await screen.findByRole('dialog', { name: 'Welcome to the BuildSmith demo' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
+    expect(localStorage.getItem(TOUR_KEY)).toBe('done');
+  });
+
+  it('does not start the tour again once it has been seen', async () => {
+    localStorage.setItem(TOUR_KEY, 'done');
+    await openDemo();
+    expect(
+      screen.queryByRole('dialog', { name: 'Welcome to the BuildSmith demo' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('explains that a custom project is demo-only before creating anything', async () => {
+    localStorage.setItem(TOUR_KEY, 'done');
+    useDemoStore.getState().reset();
+    const before = useDemoStore.getState().projects.length;
+    await openDemo();
+    fireEvent.change(screen.getByLabelText('Name a new app'), { target: { value: 'Pet tracker' } });
+    fireEvent.click(screen.getByTestId('demo-create'));
+    const dialog = await screen.findByRole('dialog', { name: 'This is only a demo' });
+    expect(within(dialog).getByRole('link', { name: /Create a free account/ })).toHaveAttribute(
+      'href',
+      '/register',
+    );
+    expect(useDemoStore.getState().projects.length).toBe(before);
   });
 });
 
