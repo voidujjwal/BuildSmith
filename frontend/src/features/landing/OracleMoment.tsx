@@ -2,6 +2,7 @@ import { useRef } from 'react';
 
 import { gsap, motionOK, safeAnimate, useGSAP } from '../../lib/gsap';
 import { WRAP } from './primitives';
+import { useSectionReveal } from './reveal';
 
 const STATEMENT = ['Tests are', 'the oracle.'];
 
@@ -13,6 +14,7 @@ const STATEMENT = ['Tests are', 'the oracle.'];
  */
 export function OracleMoment(): JSX.Element {
   const scope = useRef<HTMLElement | null>(null);
+  useSectionReveal(scope, { start: 'top 40%' });
 
   useGSAP(
     () => {
@@ -79,7 +81,7 @@ export function OracleMoment(): JSX.Element {
         </h2>
 
         <div className="mt-14 grid gap-6 border-t border-edge pt-8 lg:grid-cols-12">
-          <p className="text-lg leading-[1.6] text-fg-muted lg:col-span-5">
+          <p data-reveal="support" className="text-lg leading-[1.6] text-fg-muted lg:col-span-5">
             Tests are written from the requirements you approved. The repair agent can change your
             app, never the suite, so a green run means the app does what you asked.
           </p>
@@ -90,7 +92,7 @@ export function OracleMoment(): JSX.Element {
               'Traced to each requirement',
               'Read-only to the agent',
             ].map((item) => (
-              <li key={item} className="flex items-center gap-2.5">
+              <li key={item} data-reveal="support" className="flex items-center gap-2.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
                 {item}
               </li>

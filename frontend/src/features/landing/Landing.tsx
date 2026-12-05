@@ -1,30 +1,37 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { ThemeToggle } from '../../app/layout/ThemeToggle';
 import { BrandMark } from '../../components/BrandMark';
 import { cn } from '../../lib/cn';
+import { gsap, motionOK, safeAnimate, useGSAP } from '../../lib/gsap';
 import { useAuthStore } from '../../lib/stores/authStore';
 import { HeroSection } from './HeroSection';
 import { OracleMoment } from './OracleMoment';
 import { RepairSection } from './RepairSection';
 import { ShipSection } from './ShipSection';
 import { StagesSection } from './StagesSection';
-import { CtaLink, ENTER_EASE, WRAP } from './primitives';
+import { ToolStrip } from './ToolStrip';
+import { CtaLink, ENTER_EASE, TextLink, WRAP } from './primitives';
+import { useSectionReveal } from './reveal';
 import { scrollToId } from './scroll';
 
 /**
  * The public face of BuildSmith (`/`).
  *
  * Plan (software page, one section per screen):
- *  hero — collage: the workspace window on a lit frame, one looping repair card
- *  #stages — the six stages as tabs, each with its real artifact
+ *  hero — collage: the workspace window on a lit frame, one looping repair card; parallax on exit
+ *  strip — the stack every generated app is built on, real marks, drifting
+ *  #stages — the six stages; pinned on desktop, scroll steps through them from Requirements
  *  #repair — the bounded loop and its four guards, with a pulsing lane diagram
  *  #oracle — dealt moment (letters-assemble): "Tests are the oracle."
  *  #ship — sandbox, hosting and live checks, with real tool marks
- *  footer — close (big button) and the links, on a lit ground
+ *  footer — close (big button) and the links, on a lit ground; the wordmark rises as you arrive
+ *
+ * Motion: every section enters once on scroll (`reveal.ts`), the nav tracks reading progress and
+ * the section in view, and the live demo (`/demo`) is one click from the hero, nav and close.
  *
  * Copy discipline: no invented logos, testimonials or metrics. Numbers inside the UI mock-ups are an
  * example run; every claim in running text is a real property of the system.
@@ -39,36 +46,79 @@ const NAV_LINKS: Array<[string, string]> = [
 function NavWord({
   id,
   label,
+  active,
   onNavigate,
 }: {
   id: string;
   label: string;
+  active: boolean;
   onNavigate: () => void;
 }): JSX.Element {
   const reduced = useReducedMotion() ?? false;
   return (
     <a
       href={`#${id}`}
+      aria-current={active ? 'location' : undefined}
       onClick={(e) => {
         e.preventDefault();
         onNavigate();
         scrollToId(id, reduced);
       }}
-      className="group/nav relative px-3 py-2 text-sm text-fg-muted transition-colors duration-150 hover:text-fg"
+      className={cn(
+        'group/nav relative rounded-full px-3.5 py-2 text-sm transition-colors duration-150',
+        active ? 'text-fg' : 'text-fg-muted hover:text-fg',
+      )}
     >
-      {label}
-      <span
-        aria-hidden
-        className="absolute inset-x-3 bottom-1 h-px origin-right scale-x-0 bg-fg transition-transform duration-150 ease-out group-hover/nav:origin-left group-hover/nav:scale-x-100"
-      />
+      {active ? (
+        <motion.span
+          layoutId="nav-active"
+          aria-hidden
+          className="absolute inset-0 rounded-full bg-surface-raised ring-1 ring-inset ring-edge"
+          transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }}
+        />
+      ) : null}
+      <span className="relative">{label}</span>
     </a>
   );
 }
 
+/** Which of the page's sections holds the middle of the screen right now (null over the hero). */
+function useActiveSection(ids: string[]): string | null {
+  const [active, setActive] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const seen = new Map<string, boolean>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) seen.set(entry.target.id, entry.isIntersecting);
+        setActive(ids.find((id) => seen.get(id)) ?? null);
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [ids]);
+  return active;
+}
+
+const NAV_IDS = ['stages', 'repair', 'ship'];
+
 function Nav(): JSX.Element {
   const token = useAuthStore((s) => s.token);
+  const reduced = useReducedMotion() ?? false;
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const activeSection = useActiveSection(NAV_IDS);
+  // A hairline along the nav's lower edge that fills as you read down the page.
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 40,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     const onScroll = (): void => setScrolled(window.scrollY > 8);
@@ -98,12 +148,28 @@ function Nav(): JSX.Element {
         </Link>
 
         <nav
-          className="absolute left-1/2 hidden -translate-x-1/2 items-center md:flex"
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 md:flex"
           aria-label="Page sections"
         >
           {NAV_LINKS.map(([id, label]) => (
-            <NavWord key={id} id={id} label={label} onNavigate={() => undefined} />
+            <NavWord
+              key={id}
+              id={id}
+              label={label}
+              active={activeSection === id}
+              onNavigate={() => undefined}
+            />
           ))}
+          <Link
+            to="/demo"
+            className="group/demo ml-1 flex items-center gap-2 rounded-full px-3.5 py-2 text-sm text-fg-muted transition-colors hover:text-fg"
+          >
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-brand/60 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
+            </span>
+            Live demo
+          </Link>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -142,6 +208,15 @@ function Nav(): JSX.Element {
         </div>
       </div>
 
+      <motion.span
+        aria-hidden
+        style={{ scaleX: reduced ? scrollYProgress : smoothProgress }}
+        className={cn(
+          'absolute inset-x-0 -bottom-px h-px origin-left bg-brand transition-opacity duration-300',
+          scrolled ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+
       <AnimatePresence>
         {open ? (
           <motion.div
@@ -167,6 +242,16 @@ function Nav(): JSX.Element {
                   {label}
                 </a>
               ))}
+              <Link
+                to="/demo"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 border-b border-edge py-4 text-2xl font-medium tracking-[-0.02em] text-fg"
+              >
+                Live demo
+                <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-medium tracking-normal text-brand-text">
+                  no sign-up
+                </span>
+              </Link>
               <div className="mt-8 flex flex-col gap-3">
                 <CtaLink to={token ? '/dashboard' : '/register'} className="w-full">
                   {token ? 'Open dashboard' : 'Start a project'}
@@ -191,8 +276,38 @@ function Nav(): JSX.Element {
 function ClosingFooter(): JSX.Element {
   const token = useAuthStore((s) => s.token);
   const reduced = useReducedMotion() ?? false;
+  const ref = useRef<HTMLElement | null>(null);
+  useSectionReveal(ref);
+
+  // The wordmark at the foot of the page rises into place over the last stretch of scroll.
+  useGSAP(
+    () => {
+      const root = ref.current;
+      if (!motionOK() || !root) return;
+      return safeAnimate('footer wordmark', () => {
+        gsap.fromTo(
+          '[data-wordmark]',
+          { yPercent: 55, opacity: 0.15 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '[data-wordmark]',
+              start: 'top bottom',
+              end: 'bottom bottom',
+              scrub: 0.4,
+            },
+          },
+        );
+      });
+    },
+    { scope: ref },
+  );
+
   return (
     <footer
+      ref={ref}
       id="contact"
       aria-labelledby="close-h"
       className="relative flex min-h-[100svh] flex-col overflow-hidden bg-surface-sunken pb-10 pt-24 lg:pt-[120px]"
@@ -209,23 +324,39 @@ function ClosingFooter(): JSX.Element {
         <div>
           <h2
             id="close-h"
+            data-reveal="lead"
             className="max-w-[18ch] text-[2.5rem] font-medium leading-[1.02] tracking-[-0.045em] text-fg sm:text-[3.5rem] lg:text-[5rem]"
           >
             Start with a screenshot. End with a URL.
           </h2>
           <div className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-[32rem] text-lg leading-[1.6] text-fg-muted">
+            <p data-reveal="support" className="max-w-[32rem] text-lg leading-[1.6] text-fg-muted">
               Open a project, drop in a screenshot or a spec, and approve each stage as the run
               reaches it.
             </p>
-            <CtaLink to={token ? '/dashboard' : '/register'} size="lg" className="w-full sm:w-auto">
-              {token ? 'Open your dashboard' : 'Start a project'}
-            </CtaLink>
+            <div
+              data-reveal="support"
+              className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6"
+            >
+              <TextLink to="/demo" className="justify-center">
+                Try the live demo first
+              </TextLink>
+              <CtaLink
+                to={token ? '/dashboard' : '/register'}
+                size="lg"
+                className="w-full sm:w-auto"
+              >
+                {token ? 'Open your dashboard' : 'Start a project'}
+              </CtaLink>
+            </div>
           </div>
         </div>
 
         <div className="mt-auto pt-20">
-          <div className="grid gap-10 border-t border-edge pt-10 sm:grid-cols-2 lg:grid-cols-12">
+          <div
+            data-reveal="deco"
+            className="grid gap-10 border-t border-edge pt-10 sm:grid-cols-2 lg:grid-cols-12"
+          >
             <div className="lg:col-span-5">
               <a
                 href="#top"
@@ -248,6 +379,7 @@ function ClosingFooter(): JSX.Element {
               {NAV_LINKS.map(([id, label]) => (
                 <FooterAnchor key={id} id={id} label={label} />
               ))}
+              <FooterRoute to="/demo" label="Live demo" />
             </FooterColumn>
             <FooterColumn title="Account">
               {token ? (
@@ -268,6 +400,14 @@ function ClosingFooter(): JSX.Element {
             </p>
           </div>
         </div>
+      </div>
+      <div aria-hidden className="relative z-[1] mt-10 overflow-hidden">
+        <p
+          data-wordmark
+          className="select-none whitespace-nowrap bg-gradient-to-b from-fg/20 via-fg/[0.08] to-transparent bg-clip-text text-center text-[clamp(4rem,16vw,15rem)] font-medium leading-[0.8] tracking-[-0.06em] text-transparent"
+        >
+          BuildSmith
+        </p>
       </div>
     </footer>
   );
@@ -339,6 +479,7 @@ export default function Landing(): JSX.Element {
       <Nav />
       <main id="main">
         <HeroSection />
+        <ToolStrip />
         <StagesSection />
         <RepairSection />
         <OracleMoment />

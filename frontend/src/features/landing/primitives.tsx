@@ -1,8 +1,10 @@
 import { ArrowRight } from 'lucide-react';
+import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { cn } from '../../lib/cn';
+import { useSectionReveal } from './reveal';
 
 /**
  * Landing-page building blocks. Every section shares one content box (`Wrap`) so the left and
@@ -15,7 +17,10 @@ export const WRAP = 'mx-auto w-[min(100%-3rem,1280px)] md:w-[min(100%-6rem,1280p
 /** The house entrance curve — settles without overshoot. */
 export const ENTER_EASE = [0.22, 1, 0.36, 1] as const;
 
-/** A page section exactly one screen tall on desktop; it grows on smaller screens rather than overlap. */
+/**
+ * A page section exactly one screen tall on desktop; it grows on smaller screens rather than overlap.
+ * Anything inside marked `data-reveal` enters once as the section scrolls in (see `reveal.ts`).
+ */
 export function Section({
   id,
   children,
@@ -27,8 +32,11 @@ export function Section({
   className?: string;
   labelledBy?: string;
 }): JSX.Element {
+  const ref = useRef<HTMLElement | null>(null);
+  useSectionReveal(ref);
   return (
     <section
+      ref={ref}
       id={id}
       aria-labelledby={labelledBy}
       className={cn('relative min-h-[100svh] pb-16 pt-24 lg:pb-20 lg:pt-[120px]', className)}
@@ -52,12 +60,16 @@ export function SectionHeading({
     <div className="max-w-[46rem]">
       <h2
         id={id}
+        data-reveal="lead"
         className="text-[1.875rem] font-medium leading-[1.08] tracking-[-0.03em] text-fg sm:text-[2.5rem] lg:text-[3rem]"
       >
         {children}
       </h2>
       {lead ? (
-        <p className="mt-4 max-w-[36rem] text-base leading-[1.65] text-fg-muted sm:text-lg">
+        <p
+          data-reveal="support"
+          className="mt-4 max-w-[36rem] text-base leading-[1.65] text-fg-muted sm:text-lg"
+        >
           {lead}
         </p>
       ) : null}
@@ -104,32 +116,43 @@ export function CtaLink({
 /** The quiet second action: words with a line that draws in from the left on hover. */
 export function TextLink({
   href,
+  to,
   onClick,
   children,
   className,
 }: {
-  href: string;
+  /** An in-page anchor (`#stages`). */
+  href?: string;
+  /** An app route (`/demo`); rendered as a router link. */
+  to?: string;
   onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
   children: ReactNode;
   className?: string;
 }): JSX.Element {
+  const cls = cn(
+    'group/tl relative inline-flex h-11 items-center gap-2 text-[15px] font-medium text-fg',
+    className,
+  );
+  const body = (
+    <span className="relative">
+      {children}
+      <span aria-hidden className="absolute inset-x-0 -bottom-0.5 h-px bg-fg/25" />
+      <span
+        aria-hidden
+        className="absolute inset-x-0 -bottom-0.5 h-px origin-right scale-x-0 bg-fg transition-transform duration-150 ease-out group-hover/tl:origin-left group-hover/tl:scale-x-100"
+      />
+    </span>
+  );
+  if (to) {
+    return (
+      <Link to={to} onClick={onClick} className={cls}>
+        {body}
+      </Link>
+    );
+  }
   return (
-    <a
-      href={href}
-      onClick={onClick}
-      className={cn(
-        'group/tl relative inline-flex h-11 items-center text-[15px] font-medium text-fg',
-        className,
-      )}
-    >
-      <span className="relative">
-        {children}
-        <span aria-hidden className="absolute inset-x-0 -bottom-0.5 h-px bg-fg/25" />
-        <span
-          aria-hidden
-          className="absolute inset-x-0 -bottom-0.5 h-px origin-right scale-x-0 bg-fg transition-transform duration-150 ease-out group-hover/tl:origin-left group-hover/tl:scale-x-100"
-        />
-      </span>
+    <a href={href} onClick={onClick} className={cls}>
+      {body}
     </a>
   );
 }
