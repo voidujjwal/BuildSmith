@@ -18,6 +18,14 @@ import { AppShell } from './layout/AppShell';
 // The landing page carries GSAP + its scroll plugins — signed-in users going straight to the
 // app never pay for it.
 const Landing = lazy(() => import('../features/landing/Landing'));
+// The public demo: sample projects and a scripted run, no account and no API calls.
+const DemoApp = lazy(() => import('../features/demo/DemoApp'));
+
+const demo = (
+  <Suspense fallback={null}>
+    <DemoApp />
+  </Suspense>
+);
 
 export const routes: RouteObject[] = [
   {
@@ -28,6 +36,8 @@ export const routes: RouteObject[] = [
       </Suspense>
     ),
   },
+  { path: '/demo', element: demo },
+  { path: '/demo/:projectId', element: demo },
   { path: '/login', element: <Login /> },
   { path: '/register', element: <Register /> },
   { path: '/_kit', element: <UiKit /> },

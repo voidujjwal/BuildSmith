@@ -24,6 +24,18 @@
     "markUrl": "https://www.figma.com/"
   },
   {
+    "file": "jest.svg",
+    "icon": "logos:jest",
+    "name": "Jest",
+    "kind": "colour",
+    "source": "gilbarbara/logos@d6960edc1b7309d392c76e40d3a320df7f9ff85c",
+    "author": "Gil Barbara",
+    "licence": "CC0-1.0",
+    "url": "https://github.com/gilbarbara/logos",
+    "trademark": true,
+    "markUrl": "https://facebook.github.io/jest/"
+  },
+  {
     "file": "mongodb.svg",
     "icon": "logos:mongodb-icon",
     "name": "MongoDB",
@@ -34,6 +46,18 @@
     "url": "https://github.com/gilbarbara/logos",
     "trademark": true,
     "markUrl": "https://www.mongodb.org/"
+  },
+  {
+    "file": "nodejs-icon.svg",
+    "icon": "logos:nodejs-icon",
+    "name": "Nodejs",
+    "kind": "colour",
+    "source": "gilbarbara/logos@d6960edc1b7309d392c76e40d3a320df7f9ff85c",
+    "author": "Gil Barbara",
+    "licence": "CC0-1.0",
+    "url": "https://github.com/gilbarbara/logos",
+    "trademark": true,
+    "markUrl": "https://nodejs.org/"
   },
   {
     "file": "playwright.svg",
@@ -48,6 +72,18 @@
     "markUrl": "https://playwright.dev/"
   },
   {
+    "file": "react.svg",
+    "icon": "logos:react",
+    "name": "React",
+    "kind": "colour",
+    "source": "gilbarbara/logos@d6960edc1b7309d392c76e40d3a320df7f9ff85c",
+    "author": "Gil Barbara",
+    "licence": "CC0-1.0",
+    "url": "https://github.com/gilbarbara/logos",
+    "trademark": true,
+    "markUrl": "https://facebook.github.io/react/"
+  },
+  {
     "file": "render.svg",
     "icon": "si:render",
     "name": "Render",
@@ -60,6 +96,30 @@
     "colour": "one-colour fallback in the brand hex"
   },
   {
+    "file": "tailwindcss-icon.svg",
+    "icon": "logos:tailwindcss-icon",
+    "name": "Tailwindcss",
+    "kind": "colour",
+    "source": "gilbarbara/logos@d6960edc1b7309d392c76e40d3a320df7f9ff85c",
+    "author": "Gil Barbara",
+    "licence": "CC0-1.0",
+    "url": "https://github.com/gilbarbara/logos",
+    "trademark": true,
+    "markUrl": "https://tailwindcss.com/"
+  },
+  {
+    "file": "typescript-icon.svg",
+    "icon": "logos:typescript-icon",
+    "name": "Typescript",
+    "kind": "colour",
+    "source": "gilbarbara/logos@d6960edc1b7309d392c76e40d3a320df7f9ff85c",
+    "author": "Gil Barbara",
+    "licence": "CC0-1.0",
+    "url": "https://github.com/gilbarbara/logos",
+    "trademark": true,
+    "markUrl": "https://www.typescriptlang.org/"
+  },
+  {
     "file": "vercel.svg",
     "icon": "logos:vercel-icon",
     "name": "Vercel",
@@ -70,5 +130,17 @@
     "url": "https://github.com/gilbarbara/logos",
     "trademark": true,
     "markUrl": "https://vercel.com/"
+  },
+  {
+    "file": "vitest.svg",
+    "icon": "logos:vitest",
+    "name": "Vitest",
+    "kind": "colour",
+    "source": "gilbarbara/logos@d6960edc1b7309d392c76e40d3a320df7f9ff85c",
+    "author": "Gil Barbara",
+    "licence": "CC0-1.0",
+    "url": "https://github.com/gilbarbara/logos",
+    "trademark": true,
+    "markUrl": "https://vitest.dev/"
   }
 ]

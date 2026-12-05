@@ -1,16 +1,82 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import { AnimatePresence, motion, useInView } from 'framer-motion';
+import { Check, Loader2, Lock, MousePointer2, Pause, Play, RotateCw } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { cn } from '../../lib/cn';
+import { motionOK } from '../../lib/gsap';
 import { ENTER_EASE, Section, SectionHeading, ToolIcon } from './primitives';
 
 /**
- * Sandbox in, live URL out — three cards, each with a fragment of the real thing on its panel.
- * The group carries one loop (the sandbox terminal); the other two panels hold still.
+ * Sandbox in, live URL out, told as one run: the sandbox installs, tests and builds; the build
+ * leaves as a packet along the wire; the three hosts come up one by one; a second packet carries
+ * the address to a browser, where the page renders and Playwright clicks through the approved
+ * flows until every check is green. It loops while on screen; each station's caption jumps to it.
  */
+
+type Station = 0 | 1 | 2;
+const BEATS: Array<{ ms: number; station: Station }> = [
+  { ms: 600, station: 0 }, // 0  install
+  { ms: 600, station: 0 }, // 1  installed, test
+  { ms: 700, station: 0 }, // 2  passed, build
+  { ms: 700, station: 0 }, // 3  built
+  { ms: 950, station: 1 }, // 4  packet → hosts
+  { ms: 650, station: 1 }, // 5  web deploying
+  { ms: 650, station: 1 }, // 6  web live, api deploying
+  { ms: 650, station: 1 }, // 7  api live, db deploying
+  { ms: 700, station: 1 }, // 8  all live, wired
+  { ms: 950, station: 2 }, // 9  packet → browser
+  { ms: 1000, station: 2 }, // 10 address types
+  { ms: 800, station: 2 }, // 11 page renders
+  { ms: 700, station: 2 }, // 12 check 1
+  { ms: 700, station: 2 }, // 13 check 2
+  { ms: 700, station: 2 }, // 14 check 3
+  { ms: 3000, station: 2 }, // 15 live, hold
+];
+const LAST = BEATS.length - 1;
+const FIRST_BEAT: Record<Station, number> = { 0: 0, 1: 4, 2: 9 };
+
+const STATIONS = [
+  {
+    title: 'A sandbox per project',
+    body: 'Each project gets an isolated Docker container with Node, pnpm, Playwright and a test database.',
+  },
+  {
+    title: 'Deploy to hosting you own',
+    body: 'An analysed plan sends the frontend to Vercel, the API to Render and the data to MongoDB Atlas, then wires them together.',
+  },
+  {
+    title: 'Checked on the live URL',
+    body: 'Playwright runs the flows you approved against the deployed address. A failure reopens the loop.',
+  },
+];
+
+const WIDE = '(min-width: 1024px)';
+function useWide(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(WIDE);
+      m.addEventListener('change', cb);
+      return () => m.removeEventListener('change', cb);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => true,
+  );
+}
+
 export function ShipSection(): JSX.Element {
+  const [beat, setBeat] = useState(() => (motionOK() ? 0 : LAST));
+  const [paused, setPaused] = useState(false);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const inView = useInView(stageRef, { amount: 0.35 });
+  const wide = useWide();
+  const station = BEATS[beat].station;
+
+  useEffect(() => {
+    if (paused || !inView || !motionOK()) return;
+    const t = window.setTimeout(() => setBeat((b) => (b >= LAST ? 0 : b + 1)), BEATS[beat].ms);
+    return () => window.clearTimeout(t);
+  }, [beat, paused, inView]);
+
   return (
     <Section id="ship" labelledBy="ship-h">
       <SectionHeading
@@ -20,183 +86,517 @@ export function ShipSection(): JSX.Element {
         Sandbox in, live URL out
       </SectionHeading>
 
-      <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <ShipCard
-          title="A sandbox per project"
-          body="Each project gets an isolated Docker container with Node, pnpm, Playwright and a test database. Open its terminal from the workspace."
-          panel={<SandboxTerminal />}
+      <div
+        ref={stageRef}
+        data-reveal="card"
+        className="relative mt-12 overflow-hidden rounded-3xl border border-edge bg-surface-sunken p-4 sm:p-6 lg:p-8"
+      >
+        {/* Dot field and a glow that follows the station at work. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-60"
+          style={{
+            backgroundImage: 'radial-gradient(rgb(var(--ff-fg) / 0.09) 1px, transparent 1px)',
+            backgroundSize: '22px 22px',
+            maskImage: 'radial-gradient(90% 80% at 50% 40%, black, transparent)',
+          }}
         />
-        <ShipCard
-          title="Deploy to hosting you own"
-          body="An analysed plan sends the frontend to Vercel, the API to Render and the data to MongoDB Atlas, then wires them together."
-          panel={<HostingPanel />}
+        <motion.div
+          aria-hidden
+          className="pointer-events-none absolute h-[28rem] w-[28rem] rounded-full blur-3xl"
+          style={{ background: 'rgb(var(--ff-brand) / 0.13)' }}
+          initial={false}
+          animate={
+            wide
+              ? { left: `${[2, 34, 66][station]}%`, top: '-6rem', x: '-25%' }
+              : { left: '50%', top: `${[-4, 30, 64][station]}%`, x: '-50%' }
+          }
+          transition={{ duration: 1.1, ease: ENTER_EASE }}
         />
-        <ShipCard
-          title="Checked on the live URL"
-          body="Playwright runs the flows you approved against the deployed address. A failure reopens the loop instead of passing quietly."
-          panel={<ValidatePanel />}
-          className="md:col-span-2 lg:col-span-1"
-        />
+
+        <div className="relative mb-5 flex items-center gap-3 font-mono text-[11px] text-fg-subtle">
+          <span className="flex items-center gap-2">
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                beat === LAST ? 'bg-success' : 'bg-brand motion-safe:animate-pulse',
+              )}
+            />
+            {beat === LAST
+              ? 'todo-app is live'
+              : `shipping todo-app · ${['build', 'deploy', 'verify'][station]}`}
+          </span>
+          {motionOK() ? (
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              aria-label={paused ? 'Play the run' : 'Pause the run'}
+              className="ml-auto flex items-center gap-1.5 rounded-md border border-edge bg-surface px-2 py-1 text-fg-muted transition-colors hover:text-fg"
+            >
+              {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+              {paused ? 'play' : 'pause'}
+            </button>
+          ) : null}
+        </div>
+
+        <div className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)_3rem_minmax(0,1fr)] lg:items-start">
+          <StationCol i={0} station={station} onPick={() => setBeat(FIRST_BEAT[0])}>
+            <Sandbox beat={beat} />
+          </StationCol>
+          <Wire sending={beat === 4} done={beat > 4} wide={wide} />
+          <StationCol i={1} station={station} onPick={() => setBeat(FIRST_BEAT[1])}>
+            <Hosts beat={beat} />
+          </StationCol>
+          <Wire sending={beat === 9} done={beat > 9} wide={wide} />
+          <StationCol i={2} station={station} onPick={() => setBeat(FIRST_BEAT[2])}>
+            <Browser beat={beat} />
+          </StationCol>
+        </div>
       </div>
     </Section>
   );
 }
 
-function ShipCard({
-  title,
-  body,
-  panel,
-  className,
+// ─── Layout pieces ──────────────────────────────────────────────────────────────────────────────
+
+function StationCol({
+  i,
+  station,
+  onPick,
+  children,
 }: {
-  title: string;
-  body: string;
-  panel: ReactNode;
-  className?: string;
+  i: Station;
+  station: Station;
+  onPick: () => void;
+  children: React.ReactNode;
 }): JSX.Element {
+  const active = i === station;
+  const s = STATIONS[i];
   return (
-    <article
-      className={cn(
-        'flex flex-col overflow-hidden rounded-2xl border border-edge bg-surface',
-        className,
-      )}
-    >
-      <div className="relative h-56 overflow-hidden border-b border-edge bg-surface-sunken p-5">
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(80% 90% at 50% 0%, rgb(var(--ff-brand) / 0.12), transparent 70%)',
-          }}
-        />
-        <div className="relative h-full">{panel}</div>
-      </div>
-      <div className="p-6">
-        <h3 className="text-xl font-medium tracking-[-0.015em] text-fg">{title}</h3>
-        <p className="mt-2 text-[15px] leading-[1.6] text-fg-muted">{body}</p>
-      </div>
-    </article>
+    <div className="min-w-0">
+      <motion.div
+        animate={{ scale: active ? 1 : 0.985 }}
+        transition={{ duration: 0.5, ease: ENTER_EASE }}
+        className={cn(
+          'relative h-60 overflow-hidden rounded-2xl border bg-surface transition-[border-color,box-shadow] duration-500',
+          active
+            ? 'border-brand/45 shadow-[0_0_0_4px_rgb(var(--ff-brand)/0.07),0_30px_60px_-30px_rgb(0_0_0/0.7)]'
+            : 'border-edge-strong',
+        )}
+      >
+        {children}
+      </motion.div>
+      <button type="button" onClick={onPick} className="group mt-4 block w-full text-left">
+        <span className="flex items-center gap-2 font-mono text-[11px]">
+          <span className={cn('transition-colors', active ? 'text-brand-text' : 'text-fg-faint')}>
+            0{i + 1}
+          </span>
+          <span className="relative h-px flex-1 overflow-hidden bg-fg/10">
+            <motion.span
+              className="absolute inset-0 origin-left bg-brand"
+              initial={false}
+              animate={{ scaleX: i < station ? 1 : active ? 0.5 : 0 }}
+              transition={{ duration: 0.6, ease: ENTER_EASE }}
+            />
+          </span>
+        </span>
+        <span
+          className={cn(
+            'mt-2 block text-lg font-medium tracking-[-0.015em] transition-colors',
+            active ? 'text-fg' : 'text-fg-muted group-hover:text-fg',
+          )}
+        >
+          {s.title}
+        </span>
+        <span className="mt-1 block text-[14.5px] leading-[1.6] text-fg-muted">{s.body}</span>
+      </button>
+    </div>
   );
 }
 
-const TERMINAL_LINES = [
-  { prompt: true, text: 'pnpm install' },
-  { prompt: false, text: 'Packages: +412  done in 6.1s' },
-  { prompt: true, text: 'pnpm test' },
-  { prompt: false, text: '✓ 18 passed  ·  0 failed' },
-];
-
-/** The group's one loop: the four lines arrive 0.6s apart, hold, then clear (about 3.6s). */
-function SandboxTerminal(): JSX.Element {
-  const reduced = useReducedMotion() ?? false;
-  const [count, setCount] = useState(TERMINAL_LINES.length);
-  const [paused, setPaused] = useState(false);
-
-  useEffect(() => {
-    if (reduced || paused) {
-      setCount(TERMINAL_LINES.length);
-      return;
-    }
-    const id = window.setInterval(() => {
-      setCount((c) => (c >= TERMINAL_LINES.length + 2 ? 0 : c + 1));
-    }, 600);
-    return () => window.clearInterval(id);
-  }, [reduced, paused]);
-
-  const shown = Math.min(count, TERMINAL_LINES.length);
-
+/** The wire between two stations; a packet with a short tail runs along it while sending. */
+function Wire({
+  sending,
+  done,
+  wide,
+}: {
+  sending: boolean;
+  done: boolean;
+  wide: boolean;
+}): JSX.Element {
+  const axis = wide ? 'x' : 'y';
   return (
-    <div
-      className="flex h-full flex-col overflow-hidden rounded-lg border border-edge-strong bg-surface-sunken font-mono text-[12px]"
-      onPointerEnter={() => setCount(0)}
-    >
-      <div className="flex items-center gap-2 border-b border-edge px-3 py-2">
+    <div aria-hidden className="relative h-14 lg:h-60">
+      <span
+        className={cn(
+          'absolute bg-fg/10',
+          wide ? 'inset-x-0 top-1/2 h-px' : 'inset-y-0 left-1/2 w-px',
+        )}
+      >
+        <motion.span
+          className={cn('absolute inset-0 bg-brand', wide ? 'origin-left' : 'origin-top')}
+          initial={false}
+          animate={axis === 'x' ? { scaleX: done ? 1 : 0 } : { scaleY: done ? 1 : 0 }}
+          transition={{ duration: done ? 0.3 : 0.2 }}
+        />
+      </span>
+      {sending && motionOK() ? (
+        <motion.span
+          key={axis}
+          className={cn(
+            'absolute flex items-center justify-center',
+            wide ? 'top-1/2 -translate-y-1/2' : 'left-1/2 -translate-x-1/2',
+          )}
+          initial={wide ? { left: '-10%' } : { top: '-15%' }}
+          animate={wide ? { left: '90%' } : { top: '85%' }}
+          transition={{ duration: 0.85, ease: [0.65, 0, 0.35, 1] }}
+        >
+          <span
+            className={cn(
+              'absolute rounded-full bg-gradient-to-r from-transparent to-brand/70',
+              wide ? 'right-1 h-0.5 w-10' : 'bottom-1 h-8 w-0.5 bg-gradient-to-b',
+            )}
+          />
+          <span className="h-2.5 w-2.5 rounded-full bg-brand shadow-[0_0_14px_3px_rgb(var(--ff-brand)/0.6)]" />
+        </motion.span>
+      ) : null}
+    </div>
+  );
+}
+
+// ─── 01 Sandbox ─────────────────────────────────────────────────────────────────────────────────
+
+const TERMINAL: Array<{ text: string; kind: 'cmd' | 'out' | 'ok' }> = [
+  { text: 'pnpm install', kind: 'cmd' },
+  { text: '+412 packages · 6.1s', kind: 'out' },
+  { text: 'pnpm test', kind: 'cmd' },
+  { text: '✓ 18 passed · 0 failed', kind: 'ok' },
+  { text: 'pnpm build', kind: 'cmd' },
+  { text: 'dist/ ready · 182 kB', kind: 'ok' },
+];
+const LINES_AT = [1, 3, 5, 6];
+
+function Sandbox({ beat }: { beat: number }): JSX.Element {
+  const shown = LINES_AT[Math.min(beat, 3)];
+  const working = beat < 3;
+  return (
+    <div aria-hidden className="flex h-full flex-col font-mono text-[12px]">
+      <div className="flex items-center gap-2 border-b border-edge px-3.5 py-2.5">
         <ToolIcon name="docker" label="Docker" size={16} />
-        <span aria-hidden className="text-fg-muted">
-          sandbox · todo-app
+        <span className="text-fg-muted">sandbox · todo-app</span>
+        <span className="ml-auto flex items-center gap-1.5 text-[10.5px] text-success">
+          <span className="h-1.5 w-1.5 rounded-full bg-success" />
+          isolated
         </span>
-        {!reduced ? (
-          <button
-            type="button"
-            aria-label={paused ? 'Play the terminal' : 'Pause the terminal'}
-            onClick={() => setPaused((p) => !p)}
-            className="ml-auto rounded px-1.5 text-[11px] text-fg-subtle hover:text-fg"
-          >
-            {paused ? 'play' : 'pause'}
-          </button>
-        ) : null}
       </div>
-      <div aria-hidden className="flex-1 space-y-1.5 p-3">
+      <div className="flex-1 space-y-1.5 overflow-hidden p-3.5">
         <AnimatePresence initial={false}>
-          {TERMINAL_LINES.slice(0, shown).map((line, i) => (
+          {TERMINAL.slice(0, shown).map((l) => (
             <motion.p
-              key={i}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
+              key={l.text}
+              initial={{ opacity: 0, x: -6 }}
+              animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.18, ease: ENTER_EASE }}
-              className={line.prompt ? 'text-fg' : i === 3 ? 'text-success' : 'text-fg-subtle'}
+              transition={{ duration: 0.22, ease: ENTER_EASE }}
+              className={cn(
+                'truncate',
+                l.kind === 'cmd' ? 'text-fg' : l.kind === 'ok' ? 'text-success' : 'text-fg-subtle',
+              )}
             >
-              {line.prompt ? <span className="text-brand-text">$ </span> : null}
-              {line.text}
+              {l.kind === 'cmd' ? <span className="text-brand-text">$ </span> : null}
+              {l.text}
             </motion.p>
           ))}
         </AnimatePresence>
-        <span className="inline-block h-3.5 w-1.5 translate-y-0.5 bg-fg/70 motion-safe:animate-pulse" />
+        {working ? (
+          <span className="inline-block h-3.5 w-1.5 translate-y-0.5 bg-fg/70 motion-safe:animate-pulse" />
+        ) : null}
       </div>
-    </div>
-  );
-}
-
-function HostingPanel(): JSX.Element {
-  const hosts: Array<[string, string, string, boolean]> = [
-    ['vercel', 'Vercel', 'web', true],
-    ['render', 'Render', 'api', true],
-    ['mongodb', 'MongoDB Atlas', 'db', false],
-  ];
-  return (
-    <div aria-hidden className="flex h-full flex-col justify-center gap-2.5">
-      {hosts.map(([icon, name, role, ink]) => (
-        <div
-          key={icon}
-          className="flex items-center gap-3 rounded-lg border border-edge-strong bg-surface px-3 py-2.5"
+      {/* The build, boxed and ready to leave. */}
+      <div className="flex items-center gap-2 border-t border-edge px-3.5 py-2 text-[11px]">
+        <span className="text-fg-subtle">artifact</span>
+        <motion.span
+          animate={beat === 3 ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+          transition={{ duration: 0.5 }}
+          className={cn(
+            'ml-auto rounded-md border px-2 py-0.5 transition-colors duration-300',
+            beat >= 3 ? 'border-brand/40 bg-brand/10 text-brand-text' : 'border-edge text-fg-faint',
+          )}
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-md border border-edge bg-surface-sunken">
-            <ToolIcon name={icon} label={name} size={18} ink={ink} />
-          </span>
-          <span className="text-sm text-fg">{name}</span>
-          <span className="font-mono text-xs text-fg-subtle">{role}</span>
-          <span className="ml-auto flex items-center gap-1.5 text-xs text-success">
-            <span className="h-1.5 w-1.5 rounded-full bg-success" /> live
-          </span>
-        </div>
-      ))}
+          {beat >= 4 ? 'sent →' : beat >= 3 ? 'build ready' : 'building…'}
+        </motion.span>
+      </div>
     </div>
   );
 }
 
-function ValidatePanel(): JSX.Element {
+// ─── 02 Hosts ───────────────────────────────────────────────────────────────────────────────────
+
+const HOSTS: Array<{ icon: string; name: string; role: string; ink: boolean }> = [
+  { icon: 'vercel', name: 'Vercel', role: 'web', ink: true },
+  { icon: 'render', name: 'Render', role: 'api', ink: true },
+  { icon: 'mongodb', name: 'MongoDB Atlas', role: 'data', ink: false },
+];
+
+function Hosts({ beat }: { beat: number }): JSX.Element {
+  // Host i deploys at beat 5 + i and is live from beat 6 + i.
+  const state = (i: number): 'queued' | 'deploying' | 'live' =>
+    beat >= 6 + i ? 'live' : beat === 5 + i ? 'deploying' : 'queued';
+  const wired = beat >= 8;
   return (
-    <div
-      aria-hidden
-      className="flex h-full flex-col overflow-hidden rounded-lg border border-edge-strong bg-surface"
-    >
-      <div className="flex items-center gap-2 border-b border-edge px-3 py-2">
-        <ToolIcon name="playwright" label="Playwright" size={16} />
-        <span className="truncate rounded bg-surface-sunken px-2 py-0.5 font-mono text-[11px] text-fg-muted">
-          https://todo-app.example
-        </span>
-      </div>
-      <ul className="flex-1 space-y-2 p-3 text-[13px]">
-        {['Live URL responds', 'Create and read a todo', 'Data survives a reload'].map((check) => (
-          <li key={check} className="flex items-center gap-2.5">
-            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-success/15 text-success">
-              <Check className="h-3 w-3" strokeWidth={3} />
+    <div aria-hidden className="relative flex h-full flex-col justify-center gap-2 p-3.5">
+      {/* The spine that wires the three together once all are up. */}
+      <span className="absolute bottom-[22%] left-[2.15rem] top-[22%] w-px bg-fg/10">
+        <motion.span
+          className="absolute inset-0 origin-top bg-success/70"
+          initial={false}
+          animate={{ scaleY: wired ? 1 : 0 }}
+          transition={{ duration: 0.5, ease: ENTER_EASE }}
+        />
+      </span>
+      {HOSTS.map((h, i) => {
+        const s = state(i);
+        return (
+          <motion.div
+            key={h.icon}
+            animate={s === 'live' && beat === 6 + i ? { y: [0, -3, 0] } : { y: 0 }}
+            transition={{ duration: 0.35 }}
+            className={cn(
+              'relative flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors duration-300',
+              s === 'deploying'
+                ? 'border-brand/40 bg-brand/[0.06]'
+                : s === 'live'
+                  ? 'border-success/30 bg-surface'
+                  : 'border-edge bg-surface-sunken',
+            )}
+          >
+            <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-edge bg-surface-sunken">
+              <ToolIcon name={h.icon} label={h.name} size={18} ink={h.ink} />
+              {s === 'live' && beat === 6 + i && motionOK() ? (
+                <motion.span
+                  className="absolute inset-0 rounded-lg border border-success"
+                  initial={{ scale: 1, opacity: 0.9 }}
+                  animate={{ scale: 1.7, opacity: 0 }}
+                  transition={{ duration: 0.7 }}
+                />
+              ) : null}
             </span>
-            <span className="text-fg">{check}</span>
-          </li>
-        ))}
-      </ul>
+            <span className="min-w-0 truncate text-sm text-fg">{h.name}</span>
+            <span className="hidden font-mono text-[11px] text-fg-subtle xl:inline">{h.role}</span>
+            <span
+              className={cn(
+                'ml-auto flex shrink-0 items-center gap-1.5 text-xs',
+                s === 'live'
+                  ? 'text-success'
+                  : s === 'deploying'
+                    ? 'text-brand-text'
+                    : 'text-fg-faint',
+              )}
+            >
+              {s === 'deploying' ? (
+                <Loader2 className="h-3 w-3 motion-safe:animate-spin" />
+              ) : (
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    s === 'live' ? 'bg-success' : 'bg-fg-faint',
+                  )}
+                />
+              )}
+              {s}
+            </span>
+          </motion.div>
+        );
+      })}
+      <AnimatePresence>
+        {wired ? (
+          <motion.span
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="mt-0.5 text-center font-mono text-[10.5px] text-fg-subtle"
+          >
+            env wired · CORS set · health ok
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ─── 03 Browser ─────────────────────────────────────────────────────────────────────────────────
+
+const URL_TEXT = 'todo-app.example';
+const CHECKS = ['URL responds', 'Create a todo', 'Survives reload'];
+/** Where the Playwright cursor sits for each check, as % of the page area. */
+const CURSOR = [
+  { left: '78%', top: '18%' },
+  { left: '30%', top: '58%' },
+  { left: '88%', top: '-14%' },
+];
+
+function Browser({ beat }: { beat: number }): JSX.Element {
+  const typing = beat === 10;
+  const url = beat >= 11 ? URL_TEXT : beat === 10 ? URL_TEXT : '';
+  const rendered = beat >= 11;
+  const passed = Math.max(0, Math.min(3, beat - 11));
+  const checking = beat >= 12 && beat <= 14 ? beat - 12 : -1;
+  const added = beat >= 13;
+  const live = beat === LAST;
+
+  return (
+    <div aria-hidden className="flex h-full flex-col text-[12px]">
+      <div className="flex items-center gap-2 border-b border-edge px-3 py-2">
+        <span className="flex gap-1">
+          <span className="h-2 w-2 rounded-full bg-fg/15" />
+          <span className="h-2 w-2 rounded-full bg-fg/15" />
+          <span className="h-2 w-2 rounded-full bg-fg/15" />
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md bg-surface-sunken px-2 py-1 font-mono text-[11px]">
+          <Lock className={cn('h-3 w-3 shrink-0', url ? 'text-success' : 'text-fg-faint')} />
+          <span className="truncate text-fg-muted">
+            {typing && motionOK() ? (
+              <motion.span
+                className="inline-block"
+                initial={{ clipPath: 'inset(0 100% 0 0)' }}
+                animate={{ clipPath: 'inset(0 0% 0 0)' }}
+                transition={{ duration: 0.8, ease: 'linear' }}
+              >
+                {URL_TEXT}
+              </motion.span>
+            ) : (
+              url || <span className="text-fg-faint">waiting for deploy…</span>
+            )}
+          </span>
+        </span>
+        <motion.span
+          animate={beat === 14 ? { rotate: 360 } : { rotate: 0 }}
+          transition={{ duration: 0.6, ease: ENTER_EASE }}
+          className="flex text-fg-subtle"
+        >
+          <RotateCw className="h-3.5 w-3.5" />
+        </motion.span>
+      </div>
+
+      <div className="relative flex-1 overflow-visible px-3.5 py-3">
+        {rendered ? (
+          <motion.div
+            key="page"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: beat === 14 ? [1, 0.3, 1] : 1, y: 0 }}
+            transition={{ duration: beat === 14 ? 0.6 : 0.4, ease: ENTER_EASE }}
+          >
+            <p className="text-[13px] font-medium text-fg">My todos</p>
+            <div className="mt-2 flex gap-1.5">
+              <span className="flex-1 truncate rounded-md border border-edge bg-surface-sunken px-2 py-1 text-fg-subtle">
+                {added ? 'Add a todo' : 'Buy oat milk'}
+              </span>
+              <span className="rounded-md bg-brand px-2 py-1 text-[11px] font-medium text-fg-inverted">
+                Add
+              </span>
+            </div>
+            <ul className="mt-2 space-y-1">
+              <AnimatePresence initial={false}>
+                {added ? (
+                  <motion.li
+                    key="new"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    className="flex items-center gap-2 text-fg"
+                  >
+                    <span className="h-3 w-3 rounded border border-edge-strong" />
+                    Buy oat milk
+                  </motion.li>
+                ) : null}
+              </AnimatePresence>
+              <li className="flex items-center gap-2 text-fg-subtle">
+                <span className="flex h-3 w-3 items-center justify-center rounded bg-success/20 text-success">
+                  <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                </span>
+                <span className="line-through">Book the venue</span>
+              </li>
+            </ul>
+          </motion.div>
+        ) : (
+          <div className="space-y-2">
+            {[60, 90, 75].map((w) => (
+              <span
+                key={w}
+                className="block h-3 animate-pulse rounded bg-fg/[0.06]"
+                style={{ width: `${w}%` }}
+              />
+            ))}
+          </div>
+        )}
+
+        {checking >= 0 && motionOK() ? (
+          <motion.span
+            className="pointer-events-none absolute z-10 text-fg drop-shadow-[0_2px_4px_rgb(0_0_0/0.6)]"
+            initial={false}
+            animate={{ left: CURSOR[checking].left, top: CURSOR[checking].top }}
+            transition={{ duration: 0.45, ease: ENTER_EASE }}
+          >
+            <MousePointer2 className="h-4 w-4 fill-fg" />
+            <motion.span
+              key={checking}
+              className="absolute -left-1.5 -top-1.5 h-7 w-7 rounded-full border border-brand"
+              initial={{ scale: 0.3, opacity: 0 }}
+              animate={{ scale: [0.3, 1.2], opacity: [0, 1, 0] }}
+              transition={{ duration: 0.5, delay: 0.4 }}
+            />
+          </motion.span>
+        ) : null}
+      </div>
+
+      <div className="flex items-center gap-2 border-t border-edge px-3 py-2">
+        <ToolIcon name="playwright" label="Playwright" size={14} />
+        <span className="flex gap-1">
+          {CHECKS.map((c, i) => (
+            <span
+              key={c}
+              title={c}
+              className={cn(
+                'flex h-4 w-4 items-center justify-center rounded-full transition-colors duration-300',
+                i < passed
+                  ? 'bg-success/20 text-success'
+                  : i === checking
+                    ? 'bg-brand/15 text-brand-text'
+                    : 'bg-fg/[0.06] text-fg-faint',
+              )}
+            >
+              {i < passed ? (
+                <motion.span
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', bounce: 0.55, duration: 0.4 }}
+                  className="flex"
+                >
+                  <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                </motion.span>
+              ) : i === checking ? (
+                <Loader2 className="h-2.5 w-2.5 motion-safe:animate-spin" />
+              ) : null}
+            </span>
+          ))}
+        </span>
+        <span className="min-w-0 truncate font-mono text-[10.5px] text-fg-subtle">
+          {checking >= 0 ? CHECKS[checking] : passed === 3 ? 'all flows pass' : 'checks queued'}
+        </span>
+        <AnimatePresence>
+          {live ? (
+            <motion.span
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: 'spring', bounce: 0.5, duration: 0.5 }}
+              className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[10.5px] font-medium text-success"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-success motion-safe:animate-pulse" />
+              Live
+            </motion.span>
+          ) : null}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }
