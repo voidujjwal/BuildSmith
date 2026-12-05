@@ -16,13 +16,16 @@ import { useEffect, useRef, useState } from 'react';
 
 import { cn } from '../../lib/cn';
 import { gsap, motionOK, safeAnimate, ScrollTrigger, useGSAP } from '../../lib/gsap';
+import { fitsPhone, PHONE_PIN_TOP, PIN_DESK, PIN_PHONE } from './pin';
 import { ENTER_EASE, Section } from './primitives';
 
 /**
  * The repair loop told as one run, step by step. Round 1 fixes two of three failing tests; round 2
  * tries again and changes nothing, so the "no progress" guard trips and the run comes back to you
- * with a summary instead of burning more rounds. On a desktop screen the section pins and scroll
- * moves through the steps; elsewhere it plays by itself while in view. The step track jumps.
+ * with a summary instead of burning more rounds. Scroll moves through the steps: on a desktop
+ * screen the whole section pins, on a phone the step track and window pin under the header (the
+ * code pane is desktop only there). Where nothing can pin it plays by itself while in view. The
+ * step track jumps.
  */
 
 const STEPS = [
@@ -35,8 +38,6 @@ const STEPS = [
 ] as const;
 const LAST = STEPS.length - 1;
 const AUTOPLAY_MS = [2400, 2600, 2200, 2600, 2200, 4200];
-const PIN_QUERY =
-  '(min-width: 1024px) and (min-height: 740px) and (prefers-reduced-motion: no-preference)';
 
 export function RepairSection(): JSX.Element {
   const reduced = useReducedMotion() ?? false;
@@ -44,6 +45,7 @@ export function RepairSection(): JSX.Element {
   const [pinned, setPinned] = useState(false);
   const [manual, setManual] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const pinRef = useRef<HTMLDivElement | null>(null);
   const windowRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<ScrollTrigger | null>(null);
   const stepRef = useRef(step);
@@ -55,12 +57,13 @@ export function RepairSection(): JSX.Element {
       if (!motionOK() || !root) return;
       return safeAnimate('repair pin', () => {
         const mm = gsap.matchMedia();
-        mm.add(PIN_QUERY, () => {
-          const section = root.querySelector('section');
-          if (!section) return;
+        mm.add({ desk: PIN_DESK, phone: PIN_PHONE }, (ctx) => {
+          const desk = Boolean(ctx.conditions?.desk);
+          const target = desk ? root.querySelector('section') : pinRef.current;
+          if (!target || (!desk && !fitsPhone(target))) return;
           const st = ScrollTrigger.create({
-            trigger: section,
-            start: 'top top',
+            trigger: target,
+            start: desk ? 'top top' : `top ${PHONE_PIN_TOP}px`,
             end: () => `+=${Math.round(window.innerHeight * 0.42 * LAST)}`,
             pin: true,
             anticipatePin: 1,
@@ -136,19 +139,21 @@ export function RepairSection(): JSX.Element {
           </p>
         </div>
 
-        <StepTrack step={step} onPick={choose} pinned={pinned} />
+        <div ref={pinRef}>
+          <StepTrack step={step} onPick={choose} pinned={pinned} />
 
-        <div
-          ref={windowRef}
-          data-reveal="card"
-          className="relative mt-4 overflow-hidden rounded-2xl border border-edge bg-surface-sunken"
-        >
-          <div className="relative grid grid-cols-1 lg:h-[clamp(17rem,calc(100svh-29rem),26rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-            <Editor step={step} />
-            <Tests step={step} />
-            <HandBack show={step === LAST} />
+          <div
+            ref={windowRef}
+            data-reveal="card"
+            className="relative mt-4 overflow-hidden rounded-2xl border border-edge bg-surface-sunken"
+          >
+            <div className="relative grid grid-cols-1 lg:h-[clamp(17rem,calc(100svh-29rem),26rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+              <Editor step={step} />
+              <Tests step={step} />
+              <HandBack show={step === LAST} />
+            </div>
+            <Guards step={step} />
           </div>
-          <Guards step={step} />
         </div>
         <p className="sr-only" aria-live="polite">
           {pinned || manual ? `Step ${step + 1} of ${STEPS.length}: ${STEPS[step].label}.` : ''}
@@ -173,10 +178,10 @@ function StepTrack({
     <div data-reveal="support" className="mt-8">
       <div className="mb-2 flex items-center justify-between font-mono text-[11px] text-fg-subtle">
         <span>{STEPS[step].round ? `round ${STEPS[step].round} of 5` : 'loop stopped'}</span>
-        <span className="hidden sm:inline">
+        <span>
           {pinned ? (
             <span className="flex items-center gap-3">
-              Scroll to step through
+              <span className="hidden sm:inline">Scroll to step through</span>
               <a
                 href="#ship"
                 className="-my-2 py-2 text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
@@ -185,7 +190,7 @@ function StepTrack({
               </a>
             </span>
           ) : (
-            'Pick a step'
+            <span className="hidden sm:inline">Pick a step</span>
           )}
         </span>
       </div>
@@ -201,7 +206,7 @@ function StepTrack({
                 aria-current={current ? 'step' : undefined}
                 aria-label={`Step ${i + 1}: ${s.label}`}
                 onClick={() => onPick(i)}
-                className="group block w-full text-left"
+                className="group -my-2 block w-full py-2 text-left"
               >
                 <span className="relative block h-1.5 overflow-hidden rounded-full bg-fg/10">
                   <motion.span
@@ -296,7 +301,7 @@ function Editor({ step }: { step: number }): JSX.Element {
   return (
     <div
       aria-hidden
-      className="flex min-h-[15rem] min-w-0 flex-col border-b border-edge lg:border-b-0 lg:border-r"
+      className="hidden min-h-[15rem] min-w-0 flex-col border-edge lg:flex lg:border-r"
     >
       <div className="flex items-center gap-2 border-b border-edge px-4 py-2.5">
         <FileCode2 className="h-3.5 w-3.5 text-fg-subtle" />
@@ -486,7 +491,7 @@ function Tests({ step }: { step: number }): JSX.Element {
               </span>
               <span
                 className={cn(
-                  'shrink-0 font-mono text-[10.5px]',
+                  'shrink-0 font-mono text-[11px]',
                   s === 'fail' && 'text-danger',
                   s === 'stuck' && 'text-warning',
                   s === 'patching' && 'text-brand-text',
@@ -507,7 +512,7 @@ function Tests({ step }: { step: number }): JSX.Element {
             </motion.li>
           );
         })}
-        <li className="px-3 pt-1 font-mono text-[10.5px] text-fg-faint">+ 17 more passing</li>
+        <li className="px-3 pt-1 font-mono text-[11px] text-fg-subtle">+ 17 more passing</li>
       </ul>
     </div>
   );
@@ -653,7 +658,7 @@ function Guards({ step }: { step: number }): JSX.Element {
                   exit={{ y: -8, opacity: 0 }}
                   transition={{ duration: 0.25, ease: ENTER_EASE }}
                   className={cn(
-                    'block truncate font-mono text-[10.5px]',
+                    'block truncate font-mono text-[11px]',
                     g.state === 'trip'
                       ? 'text-warning'
                       : g.state === 'ok'

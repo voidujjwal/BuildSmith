@@ -317,7 +317,7 @@ function ClosingFooter(): JSX.Element {
             </p>
             <div
               data-reveal="support"
-              className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6"
+              className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6"
             >
               <TextLink to="/demo" className="justify-center">
                 Try the demo first, no sign‑up
@@ -336,9 +336,9 @@ function ClosingFooter(): JSX.Element {
         <div className="mt-auto pt-20">
           <div
             data-reveal="deco"
-            className="grid gap-10 border-t border-edge pt-10 sm:grid-cols-2 lg:grid-cols-12"
+            className="grid grid-cols-2 gap-x-6 gap-y-10 border-t border-edge pt-10 lg:grid-cols-12"
           >
-            <div className="lg:col-span-5">
+            <div className="col-span-2 lg:col-span-5">
               <a
                 href="#top"
                 onClick={(e) => {

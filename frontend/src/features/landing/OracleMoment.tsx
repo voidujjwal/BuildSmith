@@ -93,8 +93,11 @@ export function OracleMoment(): JSX.Element {
               'Traced to each requirement',
               'Read-only to the agent',
             ].map((item) => (
-              <li key={item} data-reveal="support" className="flex items-center gap-2.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
+              <li key={item} data-reveal="support" className="flex items-start gap-2.5">
+                <span
+                  className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
+                  aria-hidden
+                />
                 {item}
               </li>
             ))}

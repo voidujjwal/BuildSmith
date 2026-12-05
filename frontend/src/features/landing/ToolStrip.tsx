@@ -29,7 +29,7 @@ function Run({ hidden }: { hidden?: boolean }): JSX.Element {
           key={icon}
           className="flex items-center gap-2.5 whitespace-nowrap text-[15px] text-fg-muted transition-colors duration-200 hover:text-fg"
         >
-          <ToolIcon name={icon} label={hidden ? '' : name} size={22} ink={Boolean(ink)} />
+          <ToolIcon name={icon} label="" size={22} ink={Boolean(ink)} />
           {name}
         </li>
       ))}

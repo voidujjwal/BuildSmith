@@ -264,6 +264,7 @@ const LOG_LINES: Array<[string, string]> = [
 ];
 
 type Tab = 'results' | 'repair' | 'logs';
+const TABS: Tab[] = ['results', 'repair', 'logs'];
 type Patch = 'pending' | 'accepted' | 'rejected';
 
 /**
@@ -343,17 +344,28 @@ function WorkspaceWindow(): JSX.Element {
           <div
             role="tablist"
             aria-label="Test views"
+            onKeyDown={(e) => {
+              const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+              if (!step) return;
+              e.preventDefault();
+              const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length];
+              setTab(next);
+              document.getElementById(`hero-tab-${next}`)?.focus();
+            }}
             className="flex items-center gap-4 border-b border-edge text-[13px]"
           >
-            {(['results', 'repair', 'logs'] as const).map((t) => (
+            {TABS.map((t) => (
               <button
                 key={t}
+                id={`hero-tab-${t}`}
                 type="button"
                 role="tab"
                 aria-selected={tab === t}
+                aria-controls="hero-tab-panel"
+                tabIndex={tab === t ? 0 : -1}
                 onClick={() => setTab(t)}
                 className={cn(
-                  'relative pb-2 capitalize transition-colors duration-150',
+                  "relative pb-2 capitalize transition-colors duration-150 after:absolute after:-inset-y-3 after:inset-x-[-6px] after:content-['']",
                   tab === t ? 'font-medium text-fg' : 'text-fg-subtle hover:text-fg',
                 )}
               >
@@ -372,6 +384,9 @@ function WorkspaceWindow(): JSX.Element {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={tab}
+              id="hero-tab-panel"
+              role="tabpanel"
+              aria-labelledby={`hero-tab-${tab}`}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
@@ -465,14 +480,14 @@ function RepairTab({
                 <button
                   type="button"
                   onClick={() => setPatch('rejected')}
-                  className="ml-auto rounded-md border border-edge px-2.5 py-1 text-xs text-fg-muted transition-colors hover:border-edge-strong hover:text-fg active:scale-[0.97]"
+                  className="ml-auto rounded-md border border-edge px-2.5 py-1 text-xs text-fg-muted transition-colors relative after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] hover:border-edge-strong hover:text-fg active:scale-[0.97]"
                 >
                   Reject
                 </button>
                 <button
                   type="button"
                   onClick={() => setPatch('accepted')}
-                  className="whitespace-nowrap rounded-md border border-edge-strong bg-surface-raised px-2.5 py-1 text-xs font-medium text-fg transition-[border-color,transform] hover:border-fg/40 active:scale-[0.97]"
+                  className="whitespace-nowrap rounded-md border border-edge-strong bg-surface-raised px-2.5 py-1 text-xs font-medium text-fg transition-[border-color,transform] relative after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] hover:border-fg/40 active:scale-[0.97]"
                 >
                   Accept patch
                 </button>

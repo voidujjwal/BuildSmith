@@ -228,6 +228,10 @@ export function ToolIcon({
       width={size}
       height={size}
       loading="lazy"
+      // A mark that fails to load leaves its slot empty instead of a broken-image glyph.
+      onError={(e) => {
+        e.currentTarget.style.visibility = 'hidden';
+      }}
       className={cn('shrink-0 object-contain', ink && 'dark:invert', className)}
       style={{ width: size, height: size }}
     />

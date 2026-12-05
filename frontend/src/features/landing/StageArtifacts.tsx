@@ -341,7 +341,8 @@ function DesignArtifact(): JSX.Element {
 
   function onMove(event: ReactPointerEvent<HTMLDivElement>): void {
     const el = frame.current;
-    if (!el) return;
+    // A second finger never takes over the wipe from the first.
+    if (!el || !event.isPrimary) return;
     const rect = el.getBoundingClientRect();
     const v = ((event.clientX - rect.left) / rect.width) * 100;
     wipe.set(Math.max(4, Math.min(96, v)));

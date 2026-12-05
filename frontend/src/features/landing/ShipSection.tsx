@@ -11,6 +11,7 @@ import { ENTER_EASE, Section, SectionHeading, ToolIcon } from './primitives';
  * leaves as a packet along the wire; the three hosts come up one by one; a second packet carries
  * the address to a browser, where the page renders and Playwright clicks through the approved
  * flows until every check is green. It loops while on screen; each station's caption jumps to it.
+ * On a phone the run shows one station at a time (see `PhoneRun`).
  */
 
 type Station = 0 | 1 | 2;
@@ -108,7 +109,7 @@ export function ShipSection(): JSX.Element {
               type="button"
               onClick={() => setPaused((p) => !p)}
               aria-label={paused ? 'Play the run' : 'Pause the run'}
-              className="ml-auto flex items-center gap-1.5 rounded-md border border-edge bg-surface px-2 py-1 text-fg-muted transition-colors hover:text-fg"
+              className="relative ml-auto flex items-center gap-1.5 rounded-md border border-edge bg-surface px-2 py-1 text-fg-muted transition-colors after:absolute after:-inset-3 after:content-[''] hover:text-fg"
             >
               {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
               {paused ? 'play' : 'pause'}
@@ -116,21 +117,94 @@ export function ShipSection(): JSX.Element {
           ) : null}
         </div>
 
-        <div className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)_3rem_minmax(0,1fr)] lg:items-start">
-          <StationCol i={0} station={station} onPick={() => setBeat(FIRST_BEAT[0])}>
-            <Sandbox beat={beat} />
-          </StationCol>
-          <Wire sending={beat === 4} done={beat > 4} wide={wide} />
-          <StationCol i={1} station={station} onPick={() => setBeat(FIRST_BEAT[1])}>
-            <Hosts beat={beat} />
-          </StationCol>
-          <Wire sending={beat === 9} done={beat > 9} wide={wide} />
-          <StationCol i={2} station={station} onPick={() => setBeat(FIRST_BEAT[2])}>
-            <Browser beat={beat} />
-          </StationCol>
-        </div>
+        {wide ? (
+          <div className="relative grid grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)_3rem_minmax(0,1fr)] items-start">
+            <StationCol i={0} station={station} onPick={() => setBeat(FIRST_BEAT[0])}>
+              <Sandbox beat={beat} />
+            </StationCol>
+            <Wire sending={beat === 4} done={beat > 4} />
+            <StationCol i={1} station={station} onPick={() => setBeat(FIRST_BEAT[1])}>
+              <Hosts beat={beat} />
+            </StationCol>
+            <Wire sending={beat === 9} done={beat > 9} />
+            <StationCol i={2} station={station} onPick={() => setBeat(FIRST_BEAT[2])}>
+              <Browser beat={beat} />
+            </StationCol>
+          </div>
+        ) : (
+          <PhoneRun beat={beat} station={station} onPick={(i) => setBeat(FIRST_BEAT[i])} />
+        )}
       </div>
     </Section>
+  );
+}
+
+// ─── Phone run ──────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * On a phone the three stations would stack into a very long column, so the run shows one at a
+ * time: a three-part track on top fills as the run moves, and each station slides in from the right
+ * as the previous one hands over. Tapping a part of the track jumps to that station.
+ */
+function PhoneRun({
+  beat,
+  station,
+  onPick,
+}: {
+  beat: number;
+  station: Station;
+  onPick: (i: Station) => void;
+}): JSX.Element {
+  const views = [
+    <Sandbox key={0} beat={beat} />,
+    <Hosts key={1} beat={beat} />,
+    <Browser key={2} beat={beat} />,
+  ];
+  return (
+    <div>
+      <ol className="mb-4 grid grid-cols-3 gap-2">
+        {STATIONS.map((s, i) => (
+          <li key={s.title}>
+            <button
+              type="button"
+              onClick={() => onPick(i as Station)}
+              aria-current={i === station ? 'step' : undefined}
+              aria-label={`Step ${i + 1}: ${s.title}`}
+              className="-my-3 block w-full py-3"
+            >
+              <span className="relative block h-1 overflow-hidden rounded-full bg-fg/10">
+                <motion.span
+                  className="absolute inset-0 origin-left rounded-full bg-brand"
+                  initial={false}
+                  animate={{ scaleX: i < station ? 1 : i === station ? 0.5 : 0 }}
+                  transition={{ duration: 0.6, ease: ENTER_EASE }}
+                />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.div
+          key={station}
+          initial={motionOK() ? { opacity: 0, x: 24 } : false}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -16, transition: { duration: 0.2, ease: 'easeIn' } }}
+          transition={{ duration: 0.45, ease: ENTER_EASE }}
+        >
+          <div className="relative h-60 overflow-hidden rounded-2xl border border-fg/30 bg-surface">
+            {views[station]}
+          </div>
+          <p className="mt-4 font-mono text-[11px] text-brand-text">0{station + 1}</p>
+          <p className="mt-1 text-lg font-medium tracking-[-0.015em] text-fg">
+            {STATIONS[station].title}
+          </p>
+          <p className="mt-1 min-h-[4.8em] text-[14.5px] leading-[1.6] text-fg-muted">
+            {STATIONS[station].body}
+          </p>
+        </motion.div>
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -190,49 +264,26 @@ function StationCol({
 }
 
 /** The wire between two stations; a packet with a short tail runs along it while sending. */
-function Wire({
-  sending,
-  done,
-  wide,
-}: {
-  sending: boolean;
-  done: boolean;
-  wide: boolean;
-}): JSX.Element {
-  const axis = wide ? 'x' : 'y';
+function Wire({ sending, done }: { sending: boolean; done: boolean }): JSX.Element {
   return (
-    <div aria-hidden className="relative h-14 lg:h-60">
-      <span
-        className={cn(
-          'absolute bg-fg/10',
-          wide ? 'inset-x-0 top-1/2 h-px' : 'inset-y-0 left-1/2 w-px',
-        )}
-      >
+    <div aria-hidden className="relative h-60">
+      <span className="absolute inset-x-0 top-1/2 h-px bg-fg/10">
         <motion.span
-          className={cn('absolute inset-0 bg-brand', wide ? 'origin-left' : 'origin-top')}
+          className="absolute inset-0 origin-left bg-brand"
           initial={false}
-          animate={axis === 'x' ? { scaleX: done ? 1 : 0 } : { scaleY: done ? 1 : 0 }}
+          animate={{ scaleX: done ? 1 : 0 }}
           transition={{ duration: done ? 0.3 : 0.2 }}
         />
       </span>
       {sending && motionOK() ? (
         <motion.span
-          key={axis}
-          className={cn(
-            'absolute flex items-center justify-center',
-            wide ? 'top-1/2 -translate-y-1/2' : 'left-1/2 -translate-x-1/2',
-          )}
-          initial={wide ? { left: '-10%' } : { top: '-15%' }}
-          animate={wide ? { left: '90%' } : { top: '85%' }}
+          className="absolute top-1/2 flex -translate-y-1/2 items-center justify-center"
+          initial={{ left: '-10%' }}
+          animate={{ left: '90%' }}
           transition={{ duration: 0.85, ease: [0.65, 0, 0.35, 1] }}
         >
-          <span
-            className={cn(
-              'absolute rounded-full bg-gradient-to-r from-transparent to-brand/70',
-              wide ? 'right-1 h-0.5 w-10' : 'bottom-1 h-8 w-0.5 bg-gradient-to-b',
-            )}
-          />
-          <span className="h-2.5 w-2.5 rounded-full bg-brand " />
+          <span className="absolute right-1 h-0.5 w-10 rounded-full bg-gradient-to-r from-transparent to-brand/70" />
+          <span className="h-2.5 w-2.5 rounded-full bg-brand" />
         </motion.span>
       ) : null}
     </div>

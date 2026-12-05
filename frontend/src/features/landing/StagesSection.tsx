@@ -8,6 +8,7 @@ import { cn } from '../../lib/cn';
 import { gsap, motionOK, safeAnimate, ScrollTrigger, useGSAP } from '../../lib/gsap';
 import type { Stage } from '../../lib/types';
 import { STAGE_ICONS, STAGE_LABELS, STAGE_ORDER } from '../workspace/stageMeta';
+import { fitsPhone, PHONE_PIN_TOP, PIN_DESK, PIN_PHONE } from './pin';
 import { ENTER_EASE, Section, SectionHeading } from './primitives';
 import { StageArtifact } from './StageArtifacts';
 
@@ -64,9 +65,6 @@ const COPY: Record<Stage, StageCopy> = {
 };
 
 const STEPS = STAGE_ORDER.length - 1;
-/** Desktop screens tall enough to hold the whole section while it is pinned. */
-const PIN_QUERY =
-  '(min-width: 1024px) and (min-height: 740px) and (prefers-reduced-motion: no-preference)';
 
 /** New content enters from the side the run is heading to, and the old leaves the other way. */
 const panelVariants: Variants = {
@@ -80,15 +78,17 @@ const panelVariants: Variants = {
 };
 
 /**
- * The six stages. On a desktop screen the section pins and scroll steps through the stages in
- * order, Requirements first, snapping to each one; the tabs and arrow keys jump to the same scroll
- * position. Elsewhere it is a plain tab list. Each stage's artifact assembles itself as it arrives.
+ * The six stages. Scroll steps through them in order, Requirements first, snapping to each one; the
+ * tabs and arrow keys jump to the same scroll position. On a desktop screen the whole section pins;
+ * on a phone the tabs and panel pin under the header (see `pin.ts`). Where nothing can pin it is a
+ * plain tab list. Each stage's artifact assembles itself as it arrives.
  */
 export function StagesSection(): JSX.Element {
   const [active, setActive] = useState<Stage>('requirements');
   const [pinned, setPinned] = useState(false);
   const reduced = useReducedMotion() ?? false;
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const pinRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const triggerRef = useRef<ScrollTrigger | null>(null);
   const activeRef = useRef<Stage>('requirements');
@@ -119,12 +119,13 @@ export function StagesSection(): JSX.Element {
       if (!motionOK() || !root) return;
       return safeAnimate('stages pin', () => {
         const mm = gsap.matchMedia();
-        mm.add(PIN_QUERY, () => {
-          const section = root.querySelector('section');
-          if (!section) return;
+        mm.add({ desk: PIN_DESK, phone: PIN_PHONE }, (ctx) => {
+          const desk = Boolean(ctx.conditions?.desk);
+          const target = desk ? root.querySelector('section') : pinRef.current;
+          if (!target || (!desk && !fitsPhone(target))) return;
           const st = ScrollTrigger.create({
-            trigger: section,
-            start: 'top top',
+            trigger: target,
+            start: desk ? 'top top' : `top ${PHONE_PIN_TOP}px`,
             end: () => `+=${Math.round(window.innerHeight * 0.45 * STEPS)}`,
             pin: true,
             anticipatePin: 1,
@@ -200,143 +201,147 @@ export function StagesSection(): JSX.Element {
           Six stages, in your order
         </SectionHeading>
 
-        <div
-          role="tablist"
-          aria-label="Pipeline stages"
-          onKeyDown={onKey}
-          data-reveal="support"
-          className="-mx-6 mt-8 flex overflow-x-auto border-b border-edge px-6 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
-        >
-          {STAGE_ORDER.map((stage, i) => {
-            const Icon = STAGE_ICONS[stage];
-            const selected = stage === active;
-            const done = i < index;
-            return (
-              <button
-                key={stage}
-                ref={(el) => {
-                  tabRefs.current[i] = el;
-                }}
-                type="button"
-                role="tab"
-                id={`tab-${stage}`}
-                aria-selected={selected}
-                aria-controls="stage-panel"
-                tabIndex={selected ? 0 : -1}
-                onClick={() => choose(stage)}
-                className={cn(
-                  'relative flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-sm transition-colors duration-150 sm:px-0',
-                  selected ? 'text-fg' : 'text-fg-subtle hover:text-fg',
-                )}
-              >
-                {selected ? (
-                  <motion.span
-                    layoutId="stage-tab-indicator"
-                    aria-hidden
-                    className="absolute inset-x-3 -bottom-px h-px bg-fg"
-                    transition={
-                      reduced ? { duration: 0 } : { type: 'spring', bounce: 0.18, duration: 0.45 }
-                    }
-                  />
-                ) : null}
-                <span aria-hidden className="relative hidden h-4 w-4 sm:block">
-                  <AnimatePresence initial={false} mode="popLayout">
-                    <motion.span
-                      key={done ? 'done' : 'icon'}
-                      initial={{ scale: 0.4, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.4, opacity: 0 }}
-                      transition={{ duration: 0.2, ease: ENTER_EASE }}
-                      className={cn(
-                        'absolute inset-0 flex items-center justify-center',
-                        done && 'text-success',
-                      )}
-                    >
-                      {done ? (
-                        <Check className="h-3 w-3" strokeWidth={3} />
-                      ) : (
-                        <Icon className="h-4 w-4" strokeWidth={1.75} />
-                      )}
-                    </motion.span>
-                  </AnimatePresence>
-                </span>
-                <span className="relative font-medium">{STAGE_LABELS[stage]}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div data-reveal="deco" className="mt-3 flex justify-end">
-          <span className="font-mono text-xs text-fg-subtle">
-            {pinned ? (
-              <span className="flex items-center gap-3">
-                Scroll to step through
-                <a
-                  href="#oracle"
-                  className="-my-2 py-2 text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
+        <div ref={pinRef}>
+          <div
+            role="tablist"
+            aria-label="Pipeline stages"
+            onKeyDown={onKey}
+            data-reveal="support"
+            className="-mx-6 mt-8 flex overflow-x-auto border-b border-edge px-6 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
+          >
+            {STAGE_ORDER.map((stage, i) => {
+              const Icon = STAGE_ICONS[stage];
+              const selected = stage === active;
+              const done = i < index;
+              return (
+                <button
+                  key={stage}
+                  ref={(el) => {
+                    tabRefs.current[i] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`tab-${stage}`}
+                  aria-selected={selected}
+                  aria-controls="stage-panel"
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => choose(stage)}
+                  className={cn(
+                    'relative flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-sm transition-colors duration-150 sm:px-0',
+                    selected ? 'text-fg' : 'text-fg-subtle hover:text-fg',
+                  )}
                 >
-                  Skip to tests
-                </a>
-              </span>
-            ) : (
-              'Pick a stage'
-            )}
-          </span>
-        </div>
+                  {selected ? (
+                    <motion.span
+                      layoutId="stage-tab-indicator"
+                      aria-hidden
+                      className="absolute inset-x-3 -bottom-px h-px bg-fg"
+                      transition={
+                        reduced ? { duration: 0 } : { type: 'spring', bounce: 0.18, duration: 0.45 }
+                      }
+                    />
+                  ) : null}
+                  <span aria-hidden className="relative hidden h-4 w-4 sm:block">
+                    <AnimatePresence initial={false} mode="popLayout">
+                      <motion.span
+                        key={done ? 'done' : 'icon'}
+                        initial={{ scale: 0.4, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.4, opacity: 0 }}
+                        transition={{ duration: 0.2, ease: ENTER_EASE }}
+                        className={cn(
+                          'absolute inset-0 flex items-center justify-center',
+                          done && 'text-success',
+                        )}
+                      >
+                        {done ? (
+                          <Check className="h-3 w-3" strokeWidth={3} />
+                        ) : (
+                          <Icon className="h-4 w-4" strokeWidth={1.75} />
+                        )}
+                      </motion.span>
+                    </AnimatePresence>
+                  </span>
+                  <span className="relative font-medium">{STAGE_LABELS[stage]}</span>
+                </button>
+              );
+            })}
+          </div>
 
-        <div
-          id="stage-panel"
-          role="tabpanel"
-          aria-labelledby={`tab-${active}`}
-          data-reveal="card"
-          className="relative mt-5"
-        >
-          <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-            <motion.div
-              key={active}
-              custom={dir}
-              variants={reduced ? undefined : panelVariants}
-              initial={reduced ? false : 'enter'}
-              animate="center"
-              exit={reduced ? undefined : 'exit'}
-              className="grid gap-6 lg:h-[clamp(20rem,calc(100svh-24.5rem),25rem)] lg:grid-cols-12"
-            >
-              <div className="flex flex-col py-2 lg:col-span-5 lg:pr-8">
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="text-[1.75rem] font-medium tracking-[-0.025em] text-fg">
-                    {STAGE_LABELS[active]}
-                  </h3>
-                  <p className="font-mono text-sm text-fg-subtle">
-                    {String(index + 1).padStart(2, '0')} / 06
+          <div data-reveal="deco" className="mt-3 flex justify-end">
+            <span className="font-mono text-xs text-fg-subtle">
+              {pinned ? (
+                <span className="flex items-center gap-3">
+                  Scroll to step through
+                  <a
+                    href="#oracle"
+                    className="-my-2 py-2 text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
+                  >
+                    Skip to tests
+                  </a>
+                </span>
+              ) : (
+                'Pick a stage'
+              )}
+            </span>
+          </div>
+
+          <div
+            id="stage-panel"
+            role="tabpanel"
+            aria-labelledby={`tab-${active}`}
+            data-reveal="card"
+            className="relative mt-5"
+          >
+            <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+              <motion.div
+                key={active}
+                custom={dir}
+                variants={reduced ? undefined : panelVariants}
+                initial={reduced ? false : 'enter'}
+                animate="center"
+                exit={reduced ? undefined : 'exit'}
+                className="grid gap-4 lg:h-[clamp(20rem,calc(100svh-24.5rem),25rem)] lg:grid-cols-12 lg:gap-6"
+              >
+                <div className="flex flex-col lg:col-span-5 lg:py-2 lg:pr-8">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h3 className="text-[1.75rem] font-medium tracking-[-0.025em] text-fg">
+                      {STAGE_LABELS[active]}
+                    </h3>
+                    <p className="font-mono text-sm text-fg-subtle">
+                      {String(index + 1).padStart(2, '0')} / 06
+                    </p>
+                  </div>
+                  <p className="mt-3 min-h-[4.95em] text-base leading-[1.65] text-fg-muted lg:min-h-0">
+                    {copy.line}
                   </p>
+                  <ul className="mt-auto hidden space-y-0 pt-6 lg:block">
+                    {copy.points.map((point) => (
+                      <li
+                        key={point}
+                        className="flex items-center gap-3 border-t border-edge py-3 text-[15px] text-fg"
+                      >
+                        <ArrowRight
+                          aria-hidden
+                          className="h-4 w-4 text-fg-subtle"
+                          strokeWidth={1.75}
+                        />
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="mt-3 text-base leading-[1.65] text-fg-muted">{copy.line}</p>
-                <ul className="mt-auto space-y-0 pt-6">
-                  {copy.points.map((point) => (
-                    <li
-                      key={point}
-                      className="flex items-center gap-3 border-t border-edge py-3 text-[15px] text-fg"
-                    >
-                      <ArrowRight
-                        aria-hidden
-                        className="h-4 w-4 text-fg-subtle"
-                        strokeWidth={1.75}
-                      />
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-              </div>
 
-              <div className="relative min-h-[20rem] overflow-hidden rounded-2xl border border-edge bg-surface-sunken lg:col-span-7 lg:min-h-0">
-                <div className="relative flex h-full items-center justify-center p-6 lg:p-8">
-                  <div className="w-full max-w-[32rem]">
-                    <StageArtifact stage={active} />
+                <div className="relative h-[17rem] overflow-hidden rounded-2xl border border-edge bg-surface-sunken lg:col-span-7 lg:h-auto">
+                  <div className="relative flex h-full items-center justify-center p-5 lg:p-8">
+                    <div className="w-full max-w-[32rem]">
+                      <StageArtifact stage={active} />
+                    </div>
                   </div>
                 </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
       </Section>
     </div>
