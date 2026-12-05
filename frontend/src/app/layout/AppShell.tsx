@@ -4,6 +4,7 @@ import {
   LayoutGrid,
   LogOut,
   PanelLeft,
+  Plus,
   Search,
   Settings2,
   ShieldCheck,
@@ -12,9 +13,8 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
-import { AmbientBackground } from '../../components/AmbientBackground';
 import { BrandMark } from '../../components/BrandMark';
-import { Button, Kbd } from '../../components/ui';
+import { Kbd } from '../../components/ui';
 import { CommandPalette } from '../CommandPalette';
 import { cn } from '../../lib/cn';
 import { EASE_OUT, gsap, motionOK, useGSAP } from '../../lib/gsap';
@@ -53,6 +53,7 @@ const nav: NavItem[] = [
 export function AppShell(): JSX.Element {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const requestNewProject = useUiStore((s) => s.requestNewProject);
   const user = useAuthStore((s) => s.user);
   const clear = useAuthStore((s) => s.clear);
   const rtStatus = useRealtimeStore((s) => s.status);
@@ -92,6 +93,12 @@ export function AppShell(): JSX.Element {
     navigate('/login');
   }
 
+  function newProject(): void {
+    if (location.pathname !== '/dashboard') navigate('/dashboard');
+    // Let the dashboard mount first so it sees the tick change and opens its dialog.
+    window.setTimeout(requestNewProject, 0);
+  }
+
   return (
     <div className="flex h-screen overflow-hidden bg-surface-canvas">
       <aside
@@ -108,8 +115,29 @@ export function AppShell(): JSX.Element {
         >
           <BrandMark size={28} />
           {!collapsed ? (
-            <span className="font-semibold tracking-tight text-fg">BuildSmith</span>
+            <span className="text-[15px] font-medium tracking-[-0.02em] text-fg">BuildSmith</span>
           ) : null}
+        </div>
+
+        <div className={cn('relative px-2 pb-1 pt-1', collapsed && 'flex justify-center')}>
+          <button
+            type="button"
+            onClick={newProject}
+            title="New project"
+            data-testid="sidebar-new-project"
+            className={cn(
+              'group/np flex h-9 items-center gap-2 rounded-lg bg-brand text-sm font-medium text-fg-inverted transition-[background-color,transform] duration-150',
+              '[@media(hover:hover)]:hover:-translate-y-px hover:bg-brand-hover active:translate-y-px active:scale-[0.985]',
+              collapsed ? 'w-9 justify-center' : 'w-full px-3',
+            )}
+          >
+            <Plus
+              aria-hidden
+              className="h-4 w-4 transition-transform duration-200 group-hover/np:rotate-90"
+              strokeWidth={2}
+            />
+            {!collapsed ? <span>New project</span> : null}
+          </button>
         </div>
 
         <nav className="relative flex-1 space-y-0.5 px-2 py-2">
@@ -159,22 +187,60 @@ export function AppShell(): JSX.Element {
             ))}
         </nav>
 
-        {/* Build version — lets a user confirm an update actually took effect (phase-49). */}
-        <div
-          className="shrink-0 px-4 py-2 text-xs text-fg-faint"
-          title={`BuildSmith v${__APP_VERSION__}`}
-          data-testid="app-version"
-        >
-          {collapsed ? `v` : `v${__APP_VERSION__}`}
+        <div className="relative shrink-0 border-t border-edge p-2">
+          <div
+            className={cn(
+              'flex items-center gap-2.5 rounded-lg px-2 py-2',
+              collapsed && 'flex-col px-0',
+            )}
+          >
+            <span
+              aria-hidden
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-accent text-xs font-semibold text-fg-inverted"
+            >
+              {(user?.email ?? '?').charAt(0).toUpperCase()}
+            </span>
+            {!collapsed ? (
+              <span className="min-w-0 flex-1">
+                <span data-testid="current-user" className="block truncate text-[13px] text-fg">
+                  {user?.email}
+                </span>
+                <span
+                  className="block text-[11px] text-fg-faint"
+                  title={`BuildSmith v${__APP_VERSION__}`}
+                  data-testid="app-version"
+                >
+                  {user?.role === 'admin' ? 'Admin · ' : ''}v{__APP_VERSION__}
+                </span>
+              </span>
+            ) : null}
+            <button
+              type="button"
+              onClick={logout}
+              aria-label="Log out"
+              title="Log out"
+              className="rounded-md p-1.5 text-fg-subtle transition-colors hover:bg-surface-raised hover:text-fg"
+            >
+              <LogOut aria-hidden className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </div>
         </div>
       </aside>
 
       {/* The ambient layer lives on the non-scrolling column, not inside `main`: anchored to the
           scroll container it would slide away on a long page, taking the pointer glow with it. */}
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        <AmbientBackground intensity="subtle" />
+        {/* One still pool of brand light at the top — the workspace stays calm under it. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-80"
+          style={{
+            background:
+              'radial-gradient(60% 100% at 50% 0%, rgb(var(--ff-brand) / 0.07), transparent 70%)',
+          }}
+        />
 
-        <header className="relative flex h-14 shrink-0 items-center justify-between gap-4 border-b border-edge px-4">
+        <header className="relative flex h-14 shrink-0 items-center justify-between gap-4 border-b border-edge bg-surface-canvas/80 px-4 backdrop-blur">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -205,21 +271,6 @@ export function AppShell(): JSX.Element {
               {rtLabel[rtStatus]}
             </span>
             <ThemeToggle />
-            <span className="hidden items-center gap-2 sm:flex">
-              <span
-                aria-hidden
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-semibold text-fg-inverted"
-              >
-                {(user?.email ?? '?').charAt(0).toUpperCase()}
-              </span>
-              <span data-testid="current-user" className="max-w-[14rem] truncate text-fg-muted">
-                {user?.email}
-              </span>
-            </span>
-            <Button size="sm" variant="secondary" onClick={logout}>
-              <LogOut aria-hidden className="h-3.5 w-3.5" />
-              Log out
-            </Button>
           </div>
         </header>
 

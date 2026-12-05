@@ -3,8 +3,8 @@ import ReactDOM from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 
-// Self-hosted fonts (no CDN): Inter for UI, JetBrains Mono for code/terminal surfaces.
-import '@fontsource-variable/inter';
+// Self-hosted fonts (no CDN): Schibsted Grotesk for UI, JetBrains Mono for code/terminal surfaces.
+import '@fontsource-variable/schibsted-grotesk';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 

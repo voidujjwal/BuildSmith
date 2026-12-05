@@ -33,6 +33,7 @@ export default function Register(): JSX.Element {
   return (
     <AuthShell
       title="Create your account"
+      subtitle="One account, and your first workspace opens."
       footer={
         <>
           Already have an account?{' '}
@@ -69,7 +70,7 @@ export default function Register(): JSX.Element {
             {error}
           </p>
         ) : null}
-        <Button type="submit" loading={submitting} className="w-full">
+        <Button type="submit" size="lg" loading={submitting} className="w-full">
           {submitting ? 'Creating…' : 'Create account'}
         </Button>
       </form>

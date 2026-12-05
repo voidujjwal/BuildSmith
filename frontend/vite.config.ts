@@ -24,7 +24,7 @@ export default defineConfig({
       registerType: 'prompt',
       disable: process.env.VITEST !== undefined, // no SW during unit tests
       manifest: pwaManifest,
-      includeAssets: ['favicon.svg', 'apple-touch-icon-180.png'],
+      includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180.png'],
       workbox: {
         // The app shell is served offline; live data is not (see src/pwa/caching.ts).
         navigateFallback: 'index.html',

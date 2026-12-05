@@ -72,8 +72,8 @@ describe('Dashboard', () => {
 
     renderDashboard();
 
-    // Open the create modal (there are two "New project" buttons — header + empty state).
-    fireEvent.click(screen.getAllByRole('button', { name: 'New project' })[0]);
+    // Open the create modal from the empty state's "New project" button once the list resolves.
+    fireEvent.click((await screen.findAllByRole('button', { name: 'New project' }))[0]);
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Fresh' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 

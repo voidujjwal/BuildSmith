@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn';
 import { Spinner } from './Spinner';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
-type Size = 'sm' | 'md';
+type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
   primary:
@@ -20,6 +20,7 @@ const variants: Record<Variant, string> = {
 const sizes: Record<Size, string> = {
   sm: 'h-7 px-2.5 text-xs',
   md: 'h-9 px-3.5 text-sm',
+  lg: 'h-11 px-5 text-[15px]',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -44,8 +45,10 @@ export function Button({
       disabled={disabled ?? loading}
       className={cn(
         'inline-flex select-none items-center justify-center gap-2 rounded-lg font-medium',
-        'transition-[background-color,border-color,color,transform] duration-150',
-        'active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+        'transition-[background-color,border-color,color,transform] duration-150 ease-out',
+        // A 1px step up on hover and a press that sinks below rest: every button answers the pointer.
+        '[@media(hover:hover)]:hover:-translate-y-px active:translate-y-px active:scale-[0.985] active:duration-75',
+        'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:active:scale-100',
         variants[variant],
         sizes[size],
         className,

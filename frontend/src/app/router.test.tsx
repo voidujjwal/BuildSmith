@@ -54,7 +54,9 @@ describe('router', () => {
     // first use — not on the DOM settling. Testing Library's 1s default is sized for the latter
     // and the cold chunk can outrun it when the whole suite is competing for workers.
     expect(
-      await screen.findByText('in one guided flow.', undefined, { timeout: 15_000 }),
+      await screen.findByText('Six stages, from screenshot to live URL', undefined, {
+        timeout: 15_000,
+      }),
     ).toBeInTheDocument();
   });
 

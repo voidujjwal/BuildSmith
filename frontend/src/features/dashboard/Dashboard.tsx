@@ -1,5 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, Clock3, FolderKanban, FolderPlus, Layers, Plus, Trash2 } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  ArrowUpRight,
+  Clock3,
+  FolderKanban,
+  FolderPlus,
+  Layers,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -182,6 +192,8 @@ export default function Dashboard(): JSX.Element {
   const greetingRef = useRef<HTMLHeadingElement | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState('');
+  /** The inline composer's draft — Enter creates the project straight away, no dialog. */
+  const [quickName, setQuickName] = useState('');
   /** Project pending deletion — holds the ConfirmDialog's subject; null closes it. */
   const [doomed, setDoomed] = useState<{ id: string; name: string } | null>(null);
 
@@ -299,6 +311,12 @@ export default function Dashboard(): JSX.Element {
     },
   });
 
+  function onQuickCreate(event: React.FormEvent): void {
+    event.preventDefault();
+    const trimmed = quickName.trim();
+    if (trimmed) create.mutate(trimmed);
+  }
+
   function onCreate(event: React.FormEvent): void {
     event.preventDefault();
     const trimmed = name.trim();
@@ -322,7 +340,10 @@ export default function Dashboard(): JSX.Element {
     <div ref={scope} className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 ref={greetingRef} className="text-2xl font-semibold tracking-tight text-fg">
+          <h1
+            ref={greetingRef}
+            className="text-[1.75rem] font-medium tracking-[-0.03em] text-fg sm:text-[2rem]"
+          >
             {timeGreeting()}
             {firstName ? <>, {firstName}</> : null}
           </h1>
@@ -330,11 +351,59 @@ export default function Dashboard(): JSX.Element {
             Take an idea from design to a deployed URL.
           </p>
         </div>
-        <Button onClick={() => setModalOpen(true)}>
-          <Plus aria-hidden className="h-4 w-4" />
-          New project
-        </Button>
       </div>
+
+      <form
+        onSubmit={onQuickCreate}
+        data-testid="quick-create"
+        className="rounded-2xl border border-edge bg-surface p-2 shadow-[0_18px_50px_-30px_rgb(0_0_0/0.6)] transition-[border-color,box-shadow] duration-150 focus-within:border-brand/60 focus-within:ring-[3px] focus-within:ring-brand/15"
+      >
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label htmlFor="quick-name" className="sr-only">
+            Name a new app
+          </label>
+          <span
+            aria-hidden
+            className="ml-2 hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand-text ring-1 ring-inset ring-brand/20 sm:flex"
+          >
+            <FolderPlus className="h-[18px] w-[18px]" strokeWidth={1.75} />
+          </span>
+          <input
+            id="quick-name"
+            value={quickName}
+            onChange={(e) => setQuickName(e.target.value)}
+            placeholder="Name your next app, then press Enter"
+            maxLength={80}
+            className="h-12 min-w-0 flex-1 bg-transparent px-3 text-base text-fg outline-none placeholder:text-fg-faint"
+          />
+          <Button
+            type="submit"
+            size="lg"
+            loading={create.isPending}
+            disabled={!quickName.trim()}
+            className="group/qc shrink-0"
+          >
+            Create project
+            <ArrowRight
+              aria-hidden
+              className="h-4 w-4 transition-transform duration-150 group-hover/qc:translate-x-[3px]"
+            />
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 px-3 pb-1.5 pt-2">
+          <span className="mr-1 text-xs text-fg-faint">Try</span>
+          {['Recipe finder', 'Booking portal', 'Habit journal', 'Invoice tracker'].map((idea) => (
+            <button
+              key={idea}
+              type="button"
+              onClick={() => setQuickName(idea)}
+              className="rounded-full border border-edge px-2.5 py-1 text-xs text-fg-muted transition-colors hover:border-edge-strong hover:bg-surface-raised hover:text-fg"
+            >
+              {idea}
+            </button>
+          ))}
+        </div>
+      </form>
 
       {projectsQuery.isSuccess && projects.length > 0 ? (
         <>
@@ -380,7 +449,7 @@ export default function Dashboard(): JSX.Element {
                   type="button"
                   data-testid={`project-${project.id}`}
                   onClick={() => navigate(`/projects/${project.id}`)}
-                  className="flex h-full w-full flex-col gap-3 rounded-xl border border-edge bg-surface p-4 text-left transition-colors duration-200 hover:border-edge-strong hover:bg-surface-raised"
+                  className="flex h-full w-full flex-col gap-3 rounded-xl border border-edge bg-surface p-4 text-left transition-[border-color,background-color,transform,box-shadow] duration-200 ease-out hover:border-edge-strong hover:bg-surface-raised [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-[0_18px_40px_-24px_rgb(0_0_0/0.7)]"
                 >
                   <span className="flex items-start justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-2.5">
@@ -391,6 +460,10 @@ export default function Dashboard(): JSX.Element {
                         {project.name.charAt(0).toUpperCase()}
                       </span>
                       <span className="truncate font-medium text-fg">{project.name}</span>
+                      <ArrowUpRight
+                        aria-hidden
+                        className="h-3.5 w-3.5 shrink-0 -translate-x-1 text-fg-subtle opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100"
+                      />
                     </span>
                     <Badge tone="brand">{STAGE_LABELS[project.current_stage]}</Badge>
                   </span>
@@ -415,6 +488,18 @@ export default function Dashboard(): JSX.Element {
               </button>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="group/new flex h-full min-h-[7.5rem] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-edge-strong text-sm text-fg-muted transition-colors duration-200 hover:border-brand/60 hover:bg-brand/5 hover:text-fg"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-edge bg-surface transition-transform duration-200 group-hover/new:rotate-90">
+                <Plus aria-hidden className="h-4 w-4" />
+              </span>
+              New project
+            </button>
+          </li>
         </ul>
       )}
 

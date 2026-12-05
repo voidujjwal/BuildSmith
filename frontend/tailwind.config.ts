@@ -47,7 +47,7 @@ export default {
         info: token('info'),
       },
       fontFamily: {
-        sans: ['InterVariable', 'Inter', ...defaultTheme.fontFamily.sans],
+        sans: ['"Schibsted Grotesk Variable"', 'Schibsted Grotesk', ...defaultTheme.fontFamily.sans],
         mono: ['"JetBrains Mono"', ...defaultTheme.fontFamily.mono],
       },
     },

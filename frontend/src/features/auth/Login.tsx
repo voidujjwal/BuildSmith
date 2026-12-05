@@ -33,6 +33,7 @@ export default function Login(): JSX.Element {
   return (
     <AuthShell
       title="Sign in to your account"
+      subtitle="Welcome back. Pick up where your last run stopped."
       footer={
         <>
           Need an account?{' '}
@@ -68,7 +69,7 @@ export default function Login(): JSX.Element {
             {error}
           </p>
         ) : null}
-        <Button type="submit" loading={submitting} className="w-full">
+        <Button type="submit" size="lg" loading={submitting} className="w-full">
           {submitting ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>

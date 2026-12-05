@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { Button, ConfirmDialog, EmptyState, Panel, Spinner } from '../../components/ui';
+import { cn } from '../../lib/cn';
 import { ApiError } from '../../lib/apiClient';
 import { advanceCursor } from '../../lib/eventCursor';
 import { useRealtimeStore } from '../../lib/stores/realtimeStore';
@@ -28,7 +29,7 @@ const DataBrowser = lazy(() => import('../data/DataBrowser'));
 // Spend is always relevant while work runs, so it sits alongside the stage navigator.
 const CostPanel = lazy(() => import('../cost/CostPanel'));
 
-/** A compact toolbar toggle: filled when the target is showing, quiet when hidden. */
+/** A compact toolbar toggle: lit when the target is showing, quiet when hidden. */
 function ToolToggle({
   label,
   icon: Icon,
@@ -43,16 +44,21 @@ function ToolToggle({
   testId?: string;
 }): JSX.Element {
   return (
-    <Button
-      size="sm"
-      variant={on ? 'primary' : 'secondary'}
+    <button
+      type="button"
       aria-pressed={on}
       data-testid={testId}
       onClick={onClick}
+      className={cn(
+        'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors duration-150',
+        on
+          ? 'bg-brand/10 text-brand-text ring-1 ring-inset ring-brand/30'
+          : 'text-fg-muted hover:bg-surface-raised hover:text-fg',
+      )}
     >
       <Icon aria-hidden className="h-3.5 w-3.5" strokeWidth={1.75} />
       {label}
-    </Button>
+    </button>
   );
 }
 
@@ -193,12 +199,14 @@ export default function Workspace(): JSX.Element {
     <div className="flex h-[calc(100vh-6.5rem)] flex-col gap-4">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-semibold text-fg">{projectQuery.data.name}</h1>
+          <h1 className="truncate text-[1.375rem] font-medium tracking-[-0.025em] text-fg">
+            {projectQuery.data.name}
+          </h1>
           <p className="text-sm text-fg-muted">
             Any stage is clickable — start anywhere, skip, or jump back.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-edge bg-surface p-1">
           <ToolToggle
             label="Stages"
             icon={Rows3}

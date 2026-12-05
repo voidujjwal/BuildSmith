@@ -34,7 +34,7 @@ BuildSmith_api_port: 8000
 # Origin(s) the browser will call the API from — your Vercel deployment. Wildcards are not usable:
 # the app enables credentialed CORS whenever origins != ["*"], and browsers reject a wildcard with
 # credentials.
-BuildSmith_cors_origins: "https://buildsmith.vercel.app/"
+BuildSmith_cors_origins: "https://buildsmith.vercel.app"
 
 # Wildcard domain for per-project sandbox previews. Leave blank to skip preview exposure entirely
 # (everything else still works) — it needs a wildcard DNS record and a wildcard TLS cert, which is
