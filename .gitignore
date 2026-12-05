@@ -136,3 +136,9 @@ infra/k8s/kubeconfig*
 *.kubeconfig
 .vercel
 .env*
+
+# Private keys and credentials — never commit
+*.key
+*.pem
+id_rsa*
+id_ed25519*
