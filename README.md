@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/c4c7c8c8-f8a0-43a0-b39d-56ee7118daed
+
 <div align="center">
 
 <img src="frontend/public/favicon.svg" alt="BuildSmith logo" width="72" height="72" />
@@ -32,7 +36,7 @@ what fails and deploys it. You approve every stage.
 A 40-second tour from requirements to a checked live URL.
 
 <a href="docs/assets/demo.mp4">
-  <img src="docs/assets/demo-poster.webp" alt="Play the 40-second BuildSmith demo video" width="100%" />
+  <img src="https://github.com/user-attachments/assets/c4c7c8c8-f8a0-43a0-b39d-56ee7118daed" alt="Play the 40-second BuildSmith demo video" width="100%" />
 </a>
 
 <p align="center"><a href="docs/assets/demo.mp4"><b>▶ Watch the demo (MP4, 40 s, 13 MB)</b></a></p>
@@ -374,4 +378,4 @@ to test files, and don't weaken the repair-loop guards. [AGENTS.md](./AGENTS.md)
 
 ## License
 
-[MIT](./LICENSE) © 2026 Sanidhya Awasthi and the BuildSmith team.
+[MIT](./LICENSE) © 2026 BuildSmith team.
