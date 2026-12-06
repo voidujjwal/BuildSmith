@@ -1,7 +1,3 @@
-
-
-https://github.com/user-attachments/assets/c4c7c8c8-f8a0-43a0-b39d-56ee7118daed
-
 <div align="center">
 
 <img src="frontend/public/favicon.svg" alt="BuildSmith logo" width="72" height="72" />
@@ -27,19 +23,9 @@ what fails and deploys it. You approve every stage.
 ![Docker](https://img.shields.io/badge/Sandbox-Docker-2496ED?logo=docker&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-<img src="docs/assets/landing.webp" alt="BuildSmith landing page: a project in the Test stage, with a repair patch waiting for approval" width="100%" />
-
 </div>
 
-## Demo video
-
-A 40-second tour from requirements to a checked live URL.
-
-<a href="docs/assets/demo.mp4">
-  <img src="https://github.com/user-attachments/assets/c4c7c8c8-f8a0-43a0-b39d-56ee7118daed" alt="Play the 40-second BuildSmith demo video" width="100%" />
-</a>
-
-<p align="center"><a href="docs/assets/demo.mp4"><b>▶ Watch the demo (MP4, 40 s, 13 MB)</b></a></p>
+https://github.com/user-attachments/assets/c4c7c8c8-f8a0-43a0-b39d-56ee7118daed
 
 > [!NOTE]
 > **BuildSmith is invite only for now.** It runs on a single instance and gives every project its
@@ -50,7 +36,6 @@ A 40-second tour from requirements to a checked live URL.
 
 ## Contents
 
-- [Demo video](#demo-video)
 - [What it does](#what-it-does)
 - [Features](#features)
 - [Architecture](#architecture)
