@@ -20,6 +20,8 @@ import { AppShell } from './layout/AppShell';
 const Landing = lazy(() => import('../features/landing/Landing'));
 // The public demo: sample projects and a scripted run, no account and no API calls.
 const DemoApp = lazy(() => import('../features/demo/DemoApp'));
+// Public docs: limits, the fixed stack and the invite-only note. Shares the landing's GSAP chunk.
+const DocsPage = lazy(() => import('../features/docs/DocsPage'));
 
 const demo = (
   <Suspense fallback={null}>
@@ -37,6 +39,14 @@ export const routes: RouteObject[] = [
     ),
   },
   { path: '/demo', element: demo },
+  {
+    path: '/docs',
+    element: (
+      <Suspense fallback={null}>
+        <DocsPage />
+      </Suspense>
+    ),
+  },
   { path: '/demo/:projectId', element: demo },
   { path: '/login', element: <Login /> },
   { path: '/register', element: <Register /> },

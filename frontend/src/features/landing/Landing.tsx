@@ -159,6 +159,12 @@ function Nav(): JSX.Element {
           >
             Live demo
           </Link>
+          <Link
+            to="/docs"
+            className="flex items-center rounded-full px-3.5 py-2 text-sm text-fg-muted transition-colors hover:text-fg"
+          >
+            Docs
+          </Link>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -231,6 +237,13 @@ function Nav(): JSX.Element {
                 <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-medium tracking-normal text-brand-text">
                   no sign‑up
                 </span>
+              </Link>
+              <Link
+                to="/docs"
+                onClick={() => setOpen(false)}
+                className="border-b border-edge py-4 text-2xl font-medium tracking-[-0.02em] text-fg"
+              >
+                Docs
               </Link>
               <div className="mt-8 flex flex-col gap-3">
                 <CtaLink to={token ? '/dashboard' : '/register'} className="w-full">
@@ -361,6 +374,7 @@ function ClosingFooter(): JSX.Element {
                 <FooterAnchor key={id} id={id} label={label} />
               ))}
               <FooterRoute to="/demo" label="Live demo" />
+              <FooterRoute to="/docs" label="Docs and limits" />
             </FooterColumn>
             <FooterColumn title="Account">
               {token ? (
